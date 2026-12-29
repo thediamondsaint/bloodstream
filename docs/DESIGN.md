@@ -103,6 +103,10 @@ The app opens on the **Bloodstream — Written in Blood** Launchpad: select one 
 
 At 760px and below, the client uses one mobile screen at a time: **Map**, **Channels**, **Chat**, and **More**. More exposes graphics, channel, AI, and identity settings. Selecting a channel from the list returns to Chat; the map has its own viewport, while the composer and bottom navigation respect mobile touch sizes and safe areas. Share links encode network/channel and reopen the Launchpad with that destination. Catch-up displays the authored demo recap, with a button back to the source transcript; neither behavior is live until the IRC layer exists.
 
+## Interface materials and controls
+
+The mobile and desktop shells use a deliberately restrained, iPhone-influenced **thin plate-glass** language without copying a platform UI: translucent graphite, cool hairline borders, a subtle top bevel, short low-opacity elevation, and compact 7–10px radii instead of pill-shaped buttons everywhere. Neutral actions stay glassy; the one primary action uses a darker, precise crimson. Press states move a fraction downward, keyboard focus gets a clear ring, and reduced-motion users do not get button transitions. Blur is limited to genuinely floating layers—top/bottom chrome, grouped controls, and the Launchpad frame—so the transcript and form content remain sharp and legible.
+
 ## The Blood path
 
 Blood 0.0.26 builds and opens a native D3D12 window on this machine (`blood-probe/`), so the

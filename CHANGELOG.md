@@ -4,6 +4,14 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.28.8 — thin plate-glass controls
+
+- **A new control language across desktop and mobile.** Dark translucent graphite surfaces, fine neutral edges, a restrained top bevel, and short shadows replace the old flat button treatment.
+- **Buttons now feel tactile and deliberate.** Neutral actions use restrained glass; primary actions stay Crimson but lose the glossy candy-red look. Press states travel a hairline down; keyboard focus remains unmistakable.
+- **The glass is functional, not sprayed everywhere.** Blur is reserved for the launchpad frame, top/bottom chrome, grouped controls, and floating actions. Forms, transcript composer, and channel selectors get the same quiet material treatment while content stays readable.
+- Scoped More button styles to the settings panel itself, so the screen-state class no longer catches unrelated hidden controls.
+- No IRC behavior changed. `node --test tests/ui-contract.test.mjs` covers the visual contract, including surface tokens, focus, press states, and More-scope isolation.
+
 ## 2026.12.28.7 — Bloodstream identity, launchpad, and mobile shell
 
 - **Brand is final: Bloodstream — Written in Blood.** Replaced the OrbChat header/title with the Bloodstream wordmark and added the red drop icon at `assets/bloodstream-drop.svg`.

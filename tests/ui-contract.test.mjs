@@ -9,6 +9,7 @@ test('Bloodstream branding and drop icon are the product identity', () => {
   assert.match(html, /<title>Bloodstream\b/);
   assert.match(html, /bloodstream-drop\.svg/);
   assert.match(html, /class="brand-drop"/);
+  assert.match(html, /\.brand small\{[^}]*margin-left:6px/);
 });
 
 test('startup launchpad offers server discovery and nickname-only demo entry', () => {
@@ -37,4 +38,19 @@ test('local identity persistence is scoped to a device profile, not credentials'
   assert.match(html, /bloodstream\.profile/);
   assert.match(html, /No Bloodstream account required/i);
   assert.match(html, /localStorage\.setItem\("bloodstream\.profile"/);
+});
+
+test('controls use a glass surface with tactile and visible focus states', () => {
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] ?? '';
+  assert.match(styles, /--glass-surface:\s*rgba/);
+  assert.match(styles, /button:active:not\(:disabled\)/);
+  assert.match(styles, /#app :focus-visible/);
+  assert.match(styles, /:focus-visible\s*\{[^}]*box-shadow/s);
+  assert.match(styles, /backdrop-filter:\s*blur\(/);
+});
+
+test('mobile settings button styling is scoped to the settings panel', () => {
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] ?? '';
+  assert.match(styles, /#mobileMore button/);
+  assert.doesNotMatch(styles, /\.mobile-more button/);
 });

@@ -115,6 +115,8 @@ The portrait UI is a separate layout with four bottom destinations: **Map**, **C
 
 The Launchpad remembers per-server nicknames, the selected sample server, and demo attention choice on this device. Attention choices filter simulated chatter: all joined rooms, only the selected room, or quiet. **Catch up** opens the labeled sample recap; **Share** makes a deep link to the selected network/channel. These are prototype behaviors, not live IRC notifications, real catch-up, or a connected invite service.
 
+The controls now use a restrained **thin plate-glass** treatment: graphite translucency, cool hairline edges, tactile press/focus states, and a quiet crimson primary action. Blur stays on floating controls and chrome; the content remains sharp.
+
 Run the UI contract checks with `node --test tests/ui-contract.test.mjs`.
 
 ### Sidebars

@@ -1,7 +1,7 @@
 # HANDOFF — Bloodstream
 
 Everything a fresh session needs to pick this up without re-reading the whole history.
-Last updated for build **2026.12.28.7**.
+Last updated for build **2026.12.28.8**.
 
 ---
 
@@ -23,7 +23,8 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 
 ## Current state
 
-- Build **2026.12.28.7**. The header shows the build stamp; that is deliberate.
+- Build **2026.12.28.8**. The header shows the build stamp; that is deliberate.
+- Controls use a thin plate-glass language: translucent graphite, crisp neutral hairlines, restrained bevel, one crimson primary, tactile press feedback, and high-contrast focus. Blur is used on floating surfaces, not blanket-applied to all content.
 - The app runs on a simulation — **there is no IRC transport yet**, and the UI says so out loud
   (`demo · no IRC connection`). Do not quietly remove that label; wire the transport first.
 - `index.html` is the whole app shell (HTML, CSS, one script block) plus the small
