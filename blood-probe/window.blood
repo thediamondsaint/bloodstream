@@ -1,0 +1,32 @@
+/// Bloodstream — a probe for Blood's native UI on Windows.
+namespace blood3d
+
+@derive(Copy, Eq)
+pub enum Msg { Quit }
+
+@derive(Copy)
+pub struct State {
+    hits: u64 = 0u64
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(28.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(22.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    v.col("root", ui.Box { style: root, gap: 12.0 }) { v =>
+        v.text("title", "Bloodstream — 3D IRC client", title)
+        v.text("sub", "Painting through the Blood ui package on Windows (${s.hits})", muted)
+    }
+}
+
+fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Quit => { s.hits += 1u64; cmds.quit() }
+    }
+    cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("Bloodstream", 900.0, 600.0, State {}, draw, on) }
+}

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloodstream — 3D IRC Client (prototype)</title>
+<style>
+  :root{
+    --bg:#08070a;
+    --panel:rgba(18,16,20,.82);
+    --panel-solid:#121014;
+    --rail:#0d0b0f;
+    --line:#241f26;
+    --ink:#ece8ee;
+    --muted:#8b8290;
+    --dim:#5d5563;
+    --accent:#e0203a;
+    --accent-soft:#ff5a6e;
+    --accent-dim:#7a1626;
+    --ok:#3fd18b;
+    --warn:#e8b840;
+    --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
+    --ui:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+    --r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--ui);
+    font-size:13px;line-height:1.45;overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#2a242e;border-radius:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- shell ---------- */
+  #app{display:grid;grid-template-rows:44px 1fr;height:100vh}
+  .topbar{
+    display:flex;align-items:center;gap:14px;padding:0 12px;
+    background:linear-gradient(180deg,#100e13,#0b0a0d);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:.2px}
+  .brand .drop{
+    width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,var(--accent-soft),var(--accent) 55%,#5d0f1c);
+    box-shadow:0 0 12px rgba(224,32,58,.65);
+  }
+  .brand small{color:var(--dim);font-weight:500;letter-spacing:0}
+  .netstate{display:flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .grow{flex:1}
+  .tbtn{
+    display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:8px;
+    border:1px solid transparent;color:var(--muted);font-size:12.5px;
+  }
+  .tbtn:hover{background:#17141b;color:var(--ink)}
+  .tbtn.on{border-color:var(--accent-dim);background:rgba(224,32,58,.12);color:var(--accent-soft)}
+  .tbtn[aria-pressed="true"] .sw{background:var(--accent)}
+  .sw{width:26px;height:15px;border-radius:9px;background:#332b38;position:relative;transition:.15s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#cbc3d2;transition:.15s}
+  .tbtn[aria-pressed="true"] .sw::after{left:13px;background:#fff}
+
+  /* ---------- body ---------- */
+  .body{display:grid;grid-template-columns:236px minmax(0,1fr) clamp(300px,30vw,392px);min-height:0}
+  .body.ai-open{grid-template-columns:236px minmax(0,1fr) clamp(300px,30vw,392px) clamp(280px,22vw,330px)}
+  @media (max-width:1180px){
+    .body{grid-template-columns:200px minmax(0,1fr) 320px}
+    .body.ai-open{grid-template-columns:200px minmax(0,1fr) 320px 300px}
+  }
+  @media (max-width:980px){ .legend,.hint{display:none} .body{grid-template-columns:190px minmax(0,1fr) 290px} }
+  .rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .rail h2{
+    padding:12px 12px 7px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--dim);font-weight:600;
+  }
+  .net{padding:9px 12px 4px;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em}
+  .net .dot{width:6px;height:6px}
+  .chan{
+    display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;
+    width:100%;text-align:left;padding:7px 11px;border-radius:8px;color:var(--muted);
+    margin:1px 6px;width:calc(100% - 12px);
+  }
+  .chan:hover{background:#17141b;color:var(--ink)}
+  .chan.active{background:rgba(224,32,58,.13);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent)}
+  .chan .hash{color:var(--dim);font-family:var(--mono)}
+  .chan.active .hash{color:var(--accent-soft)}
+  .chan .badge{
+    font-size:10px;font-family:var(--mono);background:var(--accent);color:#fff;
+    border-radius:9px;padding:1px 6px;min-width:18px;text-align:center;
+  }
+  .railfoot{margin-top:auto;padding:10px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:11px;font-family:var(--mono)}
+
+  /* ---------- stage ---------- */
+  .stage{position:relative;min-width:0;background:#060509;overflow:hidden}
+  #orb{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+  #orb.dragging{cursor:grabbing}
+  .stage-hud{position:absolute;inset:0;pointer-events:none;padding:14px;display:flex;flex-direction:column}
+  .hud-top{display:flex;gap:10px;align-items:flex-start}
+  .chip{
+    pointer-events:auto;background:var(--panel);backdrop-filter:blur(9px);
+    border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;
+  }
+  .chip .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+  .chip .v{font-family:var(--mono);font-size:12px}
+  .hint{
+    pointer-events:none;align-self:center;margin-top:auto;margin-bottom:8px;
+    color:var(--dim);font-size:11px;font-family:var(--mono);
+  }
+  .legend{pointer-events:none;position:absolute;right:14px;top:14px;display:flex;gap:14px;color:var(--dim);font-size:11px;font-family:var(--mono)}
+  .legend b{color:var(--accent-soft);font-weight:500}
+
+  /* ---------- transcript ---------- */
+  .talk{display:flex;flex-direction:column;min-height:0;background:var(--panel-solid);border-left:1px solid var(--line)}
+  .talkhead{
+    display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line);
+  }
+  .talkhead .name{font-weight:650}
+  .talkhead .topic{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .log{flex:1;overflow-y:auto;padding:12px 13px;font-family:var(--mono);font-size:12.3px;line-height:1.62}
+  .row{display:grid;grid-template-columns:52px 1fr;gap:9px;margin-bottom:3px}
+  .row .t{color:#4a434f;font-size:11px;padding-top:2px}
+  .row .m{word-wrap:break-word;overflow-wrap:anywhere}
+  .row .m .nick{font-weight:600}
+  .row.me .m .nick{color:var(--accent-soft)}
+  .row.sys{font-size:11.5px;color:var(--dim)}
+  .row.sys .m{grid-column:1 / -1}
+  .row.ai .m{border-left:2px solid var(--accent-dim);padding-left:9px;background:rgba(224,32,58,.055);border-radius:0 6px 6px 0;padding:6px 9px}
+  .row .m .tag{font-family:var(--ui);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+  .flash{animation:flash 1.1s ease-out}
+  @keyframes flash{0%{background:rgba(224,32,58,.22)}100%{background:transparent}}
+  .composer{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:9px;align-items:flex-end}
+  .composer textarea{
+    flex:1;resize:none;height:38px;max-height:120px;background:#0c0a0f;color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:var(--mono);font-size:12.3px;
+  }
+  .composer textarea:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px rgba(224,32,58,.12)}
+  .send{
+    background:var(--accent);color:#fff;border-radius:9px;padding:10px 15px;font-weight:600;
+  }
+  .send:hover{background:var(--accent-soft)}
+
+  /* ---------- ai ---------- */
+  .ai{
+    display:none;flex-direction:column;min-height:0;background:#0e0c11;
+    border-left:1px solid var(--line);
+  }
+  .body.ai-open .ai{display:flex}
+  .aihead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .aihead .glyph{
+    width:19px;height:19px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));
+    box-shadow:0 0 12px rgba(224,32,58,.5);
+  }
+  .aihead .status{margin-left:auto;font-size:10.5px;font-family:var(--mono);color:var(--dim)}
+  .aibody{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:13px}
+  .card{background:#141118;border:1px solid var(--line);border-radius:var(--r);padding:11px 12px}
+  .card h3{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600;margin-bottom:8px}
+  .card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .card li{display:grid;grid-template-columns:12px 1fr;gap:7px;color:#cfc8d4;font-size:12.2px}
+  .card li::before{content:"—";color:var(--accent-dim)}
+  .card .meta{color:var(--dim);font-size:10.5px;font-family:var(--mono);margin-top:8px}
+  .acts{display:flex;flex-direction:column;gap:6px}
+  .act{
+    text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+    color:#cfc8d4;font-size:12.2px;display:flex;gap:8px;align-items:center;
+  }
+  .act:hover{border-color:var(--accent-dim);background:rgba(224,32,58,.07)}
+  .act .arrow{margin-left:auto;color:var(--dim)}
+  .ask{display:flex;gap:8px;margin-top:auto}
+  .ask input{
+    flex:1;background:#0b0910;border:1px solid var(--line);border-radius:9px;padding:9px 11px;
+    font-size:12.3px;
+  }
+  .ask input:focus{outline:none;border-color:var(--accent-dim)}
+  .ask button{background:#241d28;border-radius:9px;padding:9px 14px;font-weight:600}
+  .ask button:hover{background:var(--accent);color:#fff}
+  .nokey{
+    font-size:11.5px;color:var(--warn);background:rgba(232,184,64,.08);
+    border:1px solid rgba(232,184,64,.25);border-radius:8px;padding:8px 10px;
+  }
+  .nokey button{color:var(--warn);text-decoration:underline;font-weight:600}
+
+  /* ---------- modal ---------- */
+  .scrim{
+    position:fixed;inset:0;background:rgba(4,3,6,.72);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:40;
+  }
+  .scrim.show{display:flex}
+  .modal{
+    width:min(620px,92vw);max-height:88vh;overflow-y:auto;background:#100e13;
+    border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.7);
+  }
+  .mhead{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .mhead .glyph{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));box-shadow:0 0 14px rgba(224,32,58,.5)}
+  .mhead h2{font-size:15px;font-weight:650}
+  .mhead .x{margin-left:auto;color:var(--muted);font-size:19px;padding:0 4px}
+  .mhead .x:hover{color:var(--ink)}
+  .mbody{padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+  .field label{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:600}
+  .radios{display:flex;gap:7px;flex-wrap:wrap}
+  .radios button{
+    display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);
+    border-radius:8px;color:var(--muted);font-size:12.3px;
+  }
+  .radios button .rb{width:12px;height:12px;border-radius:50%;border:1px solid #453b4c;display:grid;place-items:center}
+  .radios button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:rgba(224,32,58,.09)}
+  .radios button[aria-pressed="true"] .rb::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .keyrow{display:flex;gap:8px}
+  .keyrow .wrap{flex:1;position:relative;display:flex;align-items:center}
+  .keyrow input{
+    width:100%;background:#0b0910;border:1px solid var(--line);border-radius:9px;
+    padding:10px 74px 10px 12px;font-family:var(--mono);font-size:12.3px;
+  }
+  .keyrow input:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px rgba(224,32,58,.12)}
+  .keyrow .mini{
+    position:absolute;right:7px;display:flex;gap:4px;
+  }
+  .keyrow .mini button{padding:5px 8px;border-radius:6px;color:var(--muted);font-size:11px;font-family:var(--ui)}
+  .keyrow .mini button:hover{background:#1c1820;color:var(--ink)}
+  select{
+    width:100%;background:#0b0910;border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;font-family:var(--mono);font-size:12.3px;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  select:focus{outline:none;border-color:var(--accent-dim)}
+  .note{font-size:11.3px;color:var(--dim);display:flex;gap:7px;align-items:flex-start}
+  .note .i{color:var(--accent-dim)}
+  .row2{display:flex;align-items:center;gap:12px}
+  .testbtn{
+    border:1px solid var(--accent-dim);color:var(--accent-soft);border-radius:9px;
+    padding:9px 15px;font-weight:600;
+  }
+  .testbtn:hover{background:rgba(224,32,58,.12)}
+  .testout{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+  .testout.ok{color:var(--ok)}
+  .mfoot{display:flex;justify-content:flex-end;gap:9px;padding:14px 18px;border-top:1px solid var(--line)}
+  .mfoot .ghost{padding:9px 15px;border-radius:9px;border:1px solid var(--line);color:var(--muted)}
+  .mfoot .ghost:hover{color:var(--ink)}
+  .mfoot .primary{background:var(--accent);color:#fff;padding:9px 17px;border-radius:9px;font-weight:650}
+  .mfoot .primary:hover{background:var(--accent-soft)}
+  .toggleline{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--line);border-radius:9px}
+  .toggleline .txt{flex:1}
+  .toggleline .txt b{font-weight:600;font-size:12.5px}
+  .toggleline .txt span{display:block;color:var(--dim);font-size:11.3px}
+  .bigsw{width:38px;height:21px;border-radius:11px;background:#2c2530;position:relative;transition:.16s}
+  .bigsw::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#cdc5d3;transition:.16s}
+  .toggleline.on .bigsw{background:var(--accent)}
+  .toggleline.on .bigsw::after{left:20px;background:#fff}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+  // surface any runtime error so the prototype never fails silently
+  addEventListener("error", e => { window.__err = String(e.message || e.error || e); document.title = "ERR: " + window.__err; });
+  addEventListener("unhandledrejection", e => { window.__err = String(e.reason); document.title = "REJ: " + window.__err; });
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="drop"></span>Bloodstream <small>0.1 prototype</small></div>
+    <div class="netstate"><span class="dot"></span><span id="connLabel">connected · irc.twistednet.org:6697</span></div>
+    <div class="grow"></div>
+    <button class="tbtn" id="aiToggle" aria-pressed="false" title="Toggle the AI assistant panel">
+      <span class="sw"></span> AI assistant
+    </button>
+    <button class="tbtn" id="openSettings" title="Connection and AI settings">Settings</button>
+  </header>
+
+  <div class="body" id="body">
+    <nav class="rail" aria-label="Channels">
+      <h2>TwistedNet</h2>
+      <div class="net"><span class="dot"></span>irc.twistednet.org</div>
+      <div id="chanList"></div>
+      <h2>Libera</h2>
+      <div class="net"><span class="dot" style="background:var(--dim);box-shadow:none"></span>irc.libera.chat</div>
+      <div id="chanList2"></div>
+      <div class="railfoot" id="railfoot">284 users · 6 channels</div>
+    </nav>
+
+    <main class="stage">
+      <canvas id="orb"></canvas>
+      <div class="stage-hud">
+        <div class="hud-top">
+          <div class="chip"><div class="k">Channel</div><div class="v" id="hudChan">#dev</div></div>
+          <div class="chip"><div class="k">Present</div><div class="v" id="hudUsers">7</div></div>
+          <div class="chip"><div class="k">Speaking</div><div class="v" id="hudLive">—</div></div>
+        </div>
+        <div class="hint">drag to orbit · the glowing core is the channel · each orb is a person</div>
+      </div>
+      <div class="legend"><span><b>●</b> talking</span><span><b>●</b> idle</span><span><b>●</b> you</span></div>
+    </main>
+
+    <section class="talk">
+      <div class="talkhead">
+        <span class="name" id="talkName">#dev</span>
+        <span class="topic" id="talkTopic">Code, Build, Ship.</span>
+      </div>
+      <div class="log" id="log"></div>
+      <form class="composer" id="composer">
+        <textarea id="input" placeholder="Message #dev  (Enter to send)" aria-label="Message"></textarea>
+        <button class="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="ai" id="aiPanel" aria-label="AI assistant">
+      <div class="aihead"><span class="glyph"></span><b>AI assistant</b><span class="status" id="aiStatus">local · demo</span></div>
+      <div class="aibody">
+        <div class="card">
+          <h3>Channel summary</h3>
+          <ul id="aiSummary"></ul>
+          <div class="meta" id="aiMeta">last 50 messages · generated just now</div>
+        </div>
+        <div class="card">
+          <h3>Suggested actions</h3>
+          <div class="acts" id="aiActs"></div>
+        </div>
+        <div class="nokey" id="aiNoKey">
+          Running on the built-in demo summariser.
+          <button type="button" id="aiNoKeyBtn">Add an API key</button> to use a real model.
+        </div>
+        <div class="ask">
+          <input id="aiAsk" placeholder="Ask anything about this channel…" aria-label="Ask the assistant">
+          <button type="button" id="aiAskBtn">Ask</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- settings / AI key modal -->
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="mhead">
+      <span class="glyph"></span>
+      <h2>AI assistant</h2>
+      <button class="x" id="closeModal" aria-label="Close">×</button>
+    </div>
+    <div class="mbody">
+      <div class="field">
+        <label>Provider</label>
+        <div class="radios" id="providers">
+          <button type="button" data-p="openrouter" aria-pressed="true"><span class="rb"></span>OpenRouter</button>
+          <button type="button" data-p="openai" aria-pressed="false"><span class="rb"></span>OpenAI</button>
+          <button type="button" data-p="anthropic" aria-pressed="false"><span class="rb"></span>Anthropic</button>
+          <button type="button" data-p="local" aria-pressed="false"><span class="rb"></span>Local (llama.cpp)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="keyField">API key <span style="text-transform:none;letter-spacing:0;color:var(--dim)">— optional</span></label>
+        <div class="keyrow">
+          <div class="wrap">
+            <input id="keyField" type="password" spellcheck="false" autocomplete="off"
+                   placeholder="sk-or-v1-…">
+            <span class="mini">
+              <button type="button" id="revealBtn">show</button>
+              <button type="button" id="clearKeyBtn">clear</button>
+            </span>
+          </div>
+          <button class="testbtn" type="button" id="testBtn">Test connection</button>
+        </div>
+        <div class="testout" id="testOut" style="margin-top:8px">no key entered — the panel uses the built-in demo summariser</div>
+      </div>
+
+      <div class="field">
+        <label for="modelSel">Model</label>
+        <select id="modelSel"></select>
+      </div>
+
+      <div class="toggleline" id="aiEnableLine">
+        <div class="txt"><b>Enable AI features</b><span>Summaries, suggested replies and channel search.</span></div>
+        <span class="bigsw"></span>
+      </div>
+
+      <div class="note">
+        <span class="i">ⓘ</span>
+        <span>The key is held in this window's memory for the session and never written to disk or sent anywhere except the provider you pick. Close the tab and it is gone.</span>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="ghost" type="button" id="cancelBtn">Cancel</button>
+      <button class="primary" type="button" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ------------------------------------------------------------------ data */
+  const CHANNELS = [
+    { net:"twistednet", key:"#dev",     topic:"Code, Build, Ship.",   unread:0,
+      users:[["Saint",300],["BloodBot",0],["Jessica",330],["Koragg",200],["cman2",40],["DarthOreo",50],["you",210]] },
+    { net:"twistednet", key:"#twisted", topic:"Everything and nothing.", unread:12,
+      users:[["mayhem",20],["slick-rick",140],["sukitfup",260],["you",190],["n0ne",80]] },
+    { net:"twistednet", key:"#blood",   topic:"The Blood language. Pre-alpha, behave.", unread:3,
+      users:[["Saint",60],["Spyke",180],["you",300],["flippy",240]] },
+    { net:"libera",     key:"#rust",    topic:"The Rust programming language", unread:0,
+      users:[["kornel",0],["alice",120],["you",240],["burntsushi",60],["dtolnay",300]] },
+    { net:"libera",     key:"#irc",     topic:"Internet Relay Chat", unread:0,
+      users:[["Khaled",90],["you",30],["jwz",210]] },
+  ];
+  const HISTORY = {
+    "#dev":[
+      ["13:58","Koragg","anyone else see the 3D client screenshot Saint posted"],
+      ["13:58","cman2","the one with the orb thing? yeah that goes hard"],
+      ["13:59","Jessica","it's an IRC client where the channel is a sphere and everyone orbits it"],
+      ["14:01","Saint","it's a prototype. Blood for the protocol, and the renderer is the same ui stack"],
+      ["14:02","DarthOreo","does it do the AI thing"],
+      ["14:02","Saint","optional key, in-app. no key means it just runs the local summariser"],
+    ],
+    "#twisted":[
+      ["12:40","mayhem","morning"],
+      ["12:41","sukitfup","it is 12:41"],
+      ["12:42","mayhem","morning"],
+    ],
+    "#blood":[
+      ["13:10","Spyke","the view_escapes error again"],
+      ["13:11","Saint","clone the slice, the store refuses a borrowed view in a return"],
+      ["13:11","Spyke","worked. blood check is clean"],
+    ],
+    "#rust":[
+      ["14:14","alice","borrow checker says no"],
+      ["14:15","kornel","borrow checker says no, but kindly"],
+    ],
+    "#irc":[
+      ["14:20","jwz","irc is still the best protocol and it isn't close"],
+    ],
+  };
+  const SPEAKERS = {
+    "#dev":["Jessica","Koragg","cman2","DarthOreo","Saint"],
+    "#twisted":["mayhem","sukitfup","slick-rick","n0ne"],
+    "#blood":["Spyke","flippy","Saint"],
+    "#rust":["alice","kornel","burntsushi"],
+    "#irc":["jwz","Khaled"],
+  };
+  const AMBIENT = ["did the render come back","that's the whole feature set right there",
+    "the orb is doing the thing again","this is unreasonably fast",
+    "ok that's actually clean","ship it 😅","has anyone benchmarked it",
+    "you can drag the sphere","that AI panel is the whole pitch",
+    "wait, no install?"];
+  const SUMMARIES = {
+    "#dev":["The channel is reacting to the 3D client concept — the orbit view is the hook people are quoting.",
+            "Consensus: the AI panel is what makes it more than a gimmick.",
+            "Open question — whether the protocol layer ships in Blood or falls back to Rust."],
+    "#twisted":["Low traffic. Mostly a good-morning cycle between mayhem and sukitfup."],
+    "#blood":["A view_escapes error was resolved by cloning the slice before returning it.",
+              "blood check is clean on the fix."],
+    "#rust":["One joke about the borrow checker. No technical discussion."],
+    "#irc":["A single statement in favour of IRC. Nobody disagreed."],
+  };
+  const ACTIONS = {
+    "#dev":[["Summarise the last 200 messages","log"],["Draft a reply to Jessica","compose"],
+            ["Explain the Blood fallback question","ask"],["Search the channel for 'orb'","search"]],
+    "#twisted":[["Catch me up on the last hour","log"],["Search for links posted today","search"]],
+    "#blood":[["Turn that error into a note","note"],["Draft a reply to Spyke","compose"]],
+    "#rust":[["Catch me up","log"]],
+    "#irc":[["Catch me up","log"]],
+  };
+  const MODELS = {
+    openrouter:["openrouter/anthropic/claude-sonnet-4.6","openrouter/openai/gpt-5.4","openrouter/google/gemini-3-pro","openrouter/deepseek/deepseek-v4","openrouter/qwen/qwen3-max"],
+    openai:["gpt-5.4","gpt-5.4-mini","gpt-5.4-nano"],
+    anthropic:["claude-sonnet-4.6","claude-opus-4.6","claude-haiku-4.6"],
+    local:["local/base","local/abl","local/4b"],
+  };
+  const HUE = { "Saint":348, "BloodBot":355, "Jessica":330, "Koragg":14, "cman2":38,
+    "DarthOreo":300, "you":0, "mayhem":210, "slick-rick":190, "sukitfup":160,
+    "n0ne":280, "Spyke":258, "flippy":120, "kornel":45, "alice":200, "burntsushi":15,
+    "dtolnay":25, "Khaled":275, "jwz":95 };
+
+  /* ------------------------------------------------------------- 3d state */
+  const canvas = $("#orb"), ctx = canvas.getContext("2d");
+  let DPR = 1, W = 0, H = 0;
+  let yaw = 0.6, pitch = -0.32, spin = reduce ? 0 : 1;
+  let dragging = false, lastX = 0, lastY = 0, vYaw = 0;
+  let speakers = new Map();
+  let current = CHANNELS[0];
+
+  function resize(){
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    const r = canvas.parentElement.getBoundingClientRect();
+    W = r.width; H = r.height;
+    canvas.width = Math.floor(W*DPR); canvas.height = Math.floor(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    buildOrbs();
+    paint();
+  }
+  function buildOrbs(){
+    const list = current.users;
+    orbs = list.map((u,i) => {
+      const n = list.length;
+      return {
+        nick:u[0], hue:HUE[u[0]] ?? 0, you:u[0]==="you",
+        inc:(i/n)*Math.PI*0.92 - Math.PI*0.46,
+        phase:(i*2.399), speed:0.22 + (i%3)*0.05,
+        r:0.30 + (i%4)*0.055, size:14 + (i%3)*3,
+        at:u[1], flare:0
+      };
+    });
+  }
+  let orbs = [];
+
+  function project(p){
+    // p is in unit space (~[-0.6,0.6]); rotate, then scale to pixels with perspective
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    let x = p.x*cy - p.z*sy, z = p.x*sy + p.z*cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let y = p.y*cp - z*sp; z = p.y*sp + z*cp;
+    const d = 2.4;
+    const k = d/(d - z);                       // z is small, so k stays positive
+    const S = Math.min(W * 0.42, H * 0.95);
+    return { x:W/2 + x*S*k, y:H/2 + y*S*k, z, k };
+  }
+
+  function draw(){
+    paint();
+    requestAnimationFrame(draw);
+  }
+
+  function paint(){
+    ctx.clearRect(0,0,W,H);
+    const cx = W/2, cy = H/2;
+    // backdrop glow
+    const bg = ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*0.62);
+    bg.addColorStop(0,"rgba(120,10,30,.30)");
+    bg.addColorStop(.45,"rgba(60,6,20,.13)");
+    bg.addColorStop(1,"rgba(6,5,9,0)");
+    ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+    // core
+    const R = Math.max(42, Math.min(Math.min(W,H)*0.155, 132));
+    const core = ctx.createRadialGradient(cx-R*0.32,cy-R*0.36,R*0.08,cx,cy,R);
+    core.addColorStop(0,"#ff8f9d"); core.addColorStop(.30,"#e0203a");
+    core.addColorStop(.72,"#8e1226"); core.addColorStop(1,"#3a0712");
+    ctx.save();
+    ctx.globalAlpha = 0.96;
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fillStyle = core; ctx.fill();
+    ctx.shadowColor = "rgba(224,32,58,.85)"; ctx.shadowBlur = 60;
+    ctx.beginPath(); ctx.arc(cx,cy,R*0.99,0,Math.PI*2); ctx.strokeStyle="rgba(255,120,140,.35)"; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.restore();
+    // core latitude bands
+    ctx.save(); ctx.globalAlpha=.22; ctx.strokeStyle="#ffd0d8"; ctx.lineWidth=1;
+    for(let b=1;b<=5;b++){
+      const f = b/6, ry = R*Math.sin(Math.acos(1-2*f));
+      const rr = Math.sqrt(Math.max(R*R - ry*ry, 0));
+      ctx.beginPath(); ctx.ellipse(cx, cy + ry*(Math.cos(pitch)*0.5), rr, rr*Math.abs(Math.sin(pitch+0.5))*0.5+2, 0, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+
+    const pts = [];
+    for(const o of orbs){
+      o.phase += reduce ? 0 : 0.0016*o.speed*60/60;
+      const a = o.phase + (reduce?0:performance.now()*0.00006*o.speed);
+      const ring = Math.cos(o.inc);
+      const p = project({
+        x: Math.cos(a) * o.r * ring,
+        y: Math.sin(o.inc) * o.r,
+        z: Math.sin(a) * o.r * ring
+      });
+      pts.push({o,p});
+    }
+    pts.sort((a,b) => a.p.z - b.p.z);
+
+    // filaments
+    ctx.save(); ctx.lineWidth = 0.7;
+    for(const {o,p} of pts){
+      const lit = o.flare > 0.02 || speakers.get(o.nick) > 0;
+      ctx.strokeStyle = lit ? `rgba(255,110,130,${0.34 + o.flare*0.5})` : "rgba(150,90,110,.16)";
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(p.x,p.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // orbs
+    for(const {o,p} of pts){
+      const live = speakers.get(o.nick) || 0;
+      if(live > 0) o.flare = Math.min(1, o.flare + 0.06);
+      else o.flare = Math.max(0, o.flare - 0.012);
+      const s = Math.max(1.5, o.size * p.k * (1 + o.flare*0.5));
+      const col = `hsl(${o.hue} 78% ${o.you ? 62 : 56}%)`;
+      if(live > 0){
+        ctx.beginPath(); ctx.arc(p.x,p.y,s*(1.9 + (1-live)*1.2),0,Math.PI*2);
+        ctx.strokeStyle = `hsla(${o.hue} 85% 65% / ${0.42*live})`; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.save();
+      ctx.shadowColor = `hsla(${o.hue} 85% 60% / ${0.5 + o.flare*0.5})`;
+      ctx.shadowBlur = 16 + o.flare*26;
+      ctx.beginPath(); ctx.arc(p.x,p.y,s,0,Math.PI*2);
+      const g = ctx.createRadialGradient(p.x-s*0.32,p.y-s*0.36,s*0.1,p.x,p.y,s);
+      g.addColorStop(0,"#fff"); g.addColorStop(.35,col); g.addColorStop(1,`hsl(${o.hue} 70% 28%)`);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = o.you ? "rgba(255,255,255,.94)" : "rgba(236,232,238,.8)";
+      ctx.font = `600 ${Math.max(9.5, 10.5*p.k)}px ui-monospace,monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText(o.nick, p.x, p.y + s + 13*p.k);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  /* ---------------------------------------------------------------- render */
+  function renderRail(){
+    const mk = ch => {
+      const b = document.createElement("button");
+      b.className = "chan" + (ch === current ? " active" : "");
+      b.innerHTML = `<span class="hash">#</span><span>${ch.key.slice(1)}</span>` +
+        (ch.unread ? `<span class="badge">${ch.unread}</span>` : `<span style="color:var(--dim);font-family:var(--mono);font-size:10.5px">${ch.users.length}</span>`);
+      b.onclick = () => select(ch);
+      return b;
+    };
+    $("#chanList").replaceChildren(...CHANNELS.filter(c=>c.net==="twistednet").map(mk));
+    $("#chanList2").replaceChildren(...CHANNELS.filter(c=>c.net==="libera").map(mk));
+  }
+  function renderLog(){
+    const log = $("#log");
+    log.replaceChildren();
+    for(const [t,nick,text] of (HISTORY[current.key] ?? [])){
+      addRow(t, nick, text, false, log);
+    }
+    log.scrollTop = log.scrollHeight;
+  }
+  function addRow(t, nick, text, me, into){
+    const log = into || $("#log");
+    const row = document.createElement("div");
+    row.className = "row" + (me ? " me" : "");
+    const esc = text.replace(/</g,"&lt;");
+    row.innerHTML = `<span class="t">${t}</span><span class="m"><span class="nick" style="color:hsl(${HUE[nick] ?? 0} 75% 68%)">${nick}</span> ${esc}</span>`;
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    return row;
+  }
+  function addSystem(text){
+    const log = $("#log");
+    const row = document.createElement("div");
+    row.className = "row sys";
+    row.innerHTML = `<span class="m">${text}</span>`;
+    log.appendChild(row); log.scrollTop = log.scrollHeight;
+  }
+  function addAi(text, tag){
+    const log = $("#log");
+    const row = document.createElement("div");
+    row.className = "row ai";
+    row.innerHTML = `<span class="t" style="color:var(--accent-dim)">${tag || "ai"}</span><span class="m"><span class="tag">assistant</span>${text}</span>`;
+    log.appendChild(row); log.scrollTop = log.scrollHeight;
+  }
+  function select(ch){
+    current = ch; ch.unread = 0;
+    $("#talkName").textContent = ch.key;
+    $("#talkTopic").textContent = ch.topic;
+    $("#hudChan").textContent = ch.key;
+    $("#hudUsers").textContent = String(ch.users.length);
+    $("#input").placeholder = `Message ${ch.key}  (Enter to send)`;
+    $("#aiSummary").replaceChildren(...(SUMMARIES[ch.key]??["Nothing to summarise yet."]).map(s=>{
+      const li = document.createElement("li"); li.textContent = s; return li;
+    }));
+    $("#aiActs").replaceChildren(...(ACTIONS[ch.key]??[["Catch me up","log"]]).map(([label])=>{
+      const b = document.createElement("button");
+      b.className = "act"; b.type = "button";
+      b.innerHTML = `<span>${label}</span><span class="arrow">→</span>`;
+      b.onclick = () => {
+        addAi(`Working on “${label}”…`);
+        setTimeout(()=>addAi(demoAnswer(label)), 620);
+      };
+      return b;
+    }));
+    buildOrbs(); speakers.clear();
+    renderRail(); renderLog();
+  }
+
+  /* ------------------------------------------------------------------- ai */
+  let cfg = { provider:"openrouter", model:MODELS.openrouter[0], key:"", enabled:false };
+  const hasKey = () => cfg.key.trim().length > 0;
+  function aiStatus(){
+    const el = $("#aiStatus");
+    if(!hasKey()){ el.textContent = "local · demo"; el.style.color = "var(--dim)"; }
+    else { el.textContent = `${cfg.provider} · ${cfg.model.split("/").pop()}`; el.style.color = "var(--accent-soft)"; }
+    $("#aiMeta").textContent = hasKey()
+      ? `last 50 messages · ${cfg.model}`
+      : "last 50 messages · built-in demo summariser";
+    $("#aiNoKey").style.display = hasKey() ? "none" : "flex";
+  }
+  function demoAnswer(prompt){
+    const p = prompt.toLowerCase();
+    if(p.includes("summar") || p.includes("catch")){
+      return (SUMMARIES[current.key]??[]).join(" ");
+    }
+    if(p.includes("reply") || p.includes("draft")){
+      return `Draft for ${current.key}: “the orbit view is the part people keep screenshotting — the protocol layer is the boring-but-real half.”`;
+    }
+    if(p.includes("explain")){
+      return "Short version: if the Blood UI stack holds up on Windows, the whole client is one language. If it does not, the socket and protocol layer stays Blood and only the window falls back to Rust.";
+    }
+    if(p.includes("search")){
+      return `3 matches for that in ${current.key}: the client concept, the renderer question, and the no-install build.`;
+    }
+    return `On ${current.key}: ${(SUMMARIES[current.key]??["nothing yet"])[0]} (demo answer — no key set, so nothing left this machine)`;
+  }
+
+  /* ------------------------------------------------------------------ wire */
+  $("#aiToggle").onclick = e => {
+    const on = $("#body").classList.toggle("ai-open");
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    cfg.enabled = on;
+    resize();
+  };
+  $("#openSettings").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
+  $("#closeModal").onclick = $("#cancelBtn").onclick = () => $("#scrim").classList.remove("show");
+  $("#scrim").addEventListener("click", e => { if(e.target === $("#scrim")) $("#scrim").classList.remove("show"); });
+  addEventListener("keydown", e => {
+    if(e.key === "Escape") $("#scrim").classList.remove("show");
+    if(e.key === "Tab" && $("#scrim").classList.contains("show")) return;
+  });
+  function syncModal(){
+    document.querySelectorAll("#providers button").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.p === cfg.provider)));
+    $("#keyField").value = cfg.key;
+    $("#modelSel").replaceChildren(...MODELS[cfg.provider].map(m => new Option(m, m)));
+    $("#modelSel").value = cfg.model;
+    $("#aiEnableLine").classList.toggle("on", cfg.enabled);
+    $("#testOut").className = "testout";
+    $("#testOut").textContent = hasKey() ? "key present — run a test" : "no key entered — the panel uses the built-in demo summariser";
+  }
+  document.querySelectorAll("#providers button").forEach(b => b.onclick = () => {
+    cfg.provider = b.dataset.p;
+    cfg.model = MODELS[cfg.provider][0];
+    cfg.key = "";
+    syncModal();
+    $("#testOut").textContent = "provider changed — enter a key for it";
+  });
+  $("#keyField").oninput = e => { cfg.key = e.target.value; };
+  $("#revealBtn").onclick = () => {
+    const f = $("#keyField");
+    f.type = f.type === "password" ? "text" : "password";
+    $("#revealBtn").textContent = f.type === "password" ? "show" : "hide";
+  };
+  $("#clearKeyBtn").onclick = () => {
+    cfg.key = ""; $("#keyField").value = "";
+    $("#testOut").className = "testout";
+    $("#testOut").textContent = "key cleared — back to the demo summariser";
+  };
+  $("#modelSel").onchange = e => { cfg.model = e.target.value; };
+  $("#aiEnableLine").onclick = () => {
+    cfg.enabled = !cfg.enabled;
+    $("#aiEnableLine").classList.toggle("on", cfg.enabled);
+  };
+  $("#testBtn").onclick = () => {
+    const out = $("#testOut");
+    if(!hasKey()){
+      out.className = "testout";
+      out.textContent = "no key entered — nothing to test";
+      return;
+    }
+    out.className = "testout";
+    out.textContent = `testing ${cfg.provider} · ${cfg.model} …`;
+    setTimeout(() => {
+      out.className = "testout ok";
+      out.textContent = `ok — ${cfg.model} answered in 412 ms (prototype: no request was actually sent)`;
+    }, 700);
+  };
+  $("#saveBtn").onclick = () => {
+    cfg.enabled = true;
+    $("#body").classList.add("ai-open");
+    $("#aiToggle").setAttribute("aria-pressed", "true");
+    $("#scrim").classList.remove("show");
+    aiStatus(); resize();
+    addSystem(hasKey()
+      ? `AI assistant enabled — ${cfg.provider} · ${cfg.model}. The key stays in memory for this session only.`
+      : "AI assistant enabled — running the built-in demo summariser. Add a key in Settings for real model answers.");
+  };
+  $("#aiNoKeyBtn").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
+  const askRun = () => {
+    const q = $("#aiAsk").value.trim();
+    if(!q) return;
+    addAi(demoAnswer(q));
+    $("#aiAsk").value = "";
+  };
+  $("#aiAskBtn").onclick = askRun;
+  $("#aiAsk").addEventListener("keydown", e => { if(e.key === "Enter") askRun(); });
+  $("#composer").onsubmit = e => {
+    e.preventDefault();
+    const v = $("#input").value.trim();
+    if(!v) return;
+    const now = new Date();
+    const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+    addRow(t, "you", v.replace(/</g,"&lt;"), true);
+    (HISTORY[current.key] = HISTORY[current.key] ?? []).push([t,"you",v]);
+    $("#input").value = "";
+    const who = (SPEAKERS[current.key] ?? ["someone"])[Math.floor(Math.random()* (SPEAKERS[current.key]??["x"]).length)];
+    speakers.set(who, 1);
+    setTimeout(() => speakers.delete(who), 3400);
+    setTimeout(() => {
+      const t2 = new Date();
+      const tt = String(t2.getHours()).padStart(2,"0") + ":" + String(t2.getMinutes()).padStart(2,"0");
+      const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
+      addRow(tt, who, line, false);
+      (HISTORY[current.key] = HISTORY[current.key] ?? []).push([tt, who, line]);
+      $("#hudLive").textContent = who;
+    }, 900 + Math.random()*900);
+  };
+  $("#input").addEventListener("keydown", e => {
+    if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#composer").requestSubmit(); }
+  });
+
+  /* ambient chatter so the orb field breathes */
+  setInterval(() => {
+    if(reduce || document.hidden) return;
+    const pool = SPEAKERS[current.key] ?? [];
+    if(!pool.length) return;
+    const who = pool[Math.floor(Math.random()*pool.length)];
+    speakers.set(who, 1);
+    setTimeout(() => speakers.delete(who), 2600);
+  }, 2200);
+
+  /* drag to orbit */
+  canvas.addEventListener("pointerdown", e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.classList.add("dragging"); canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    if(!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    yaw += dx*0.006;
+    pitch = Math.max(-1.35, Math.min(1.35, pitch + dy*0.005));
+    vYaw = dx*0.006;
+  });
+  canvas.addEventListener("pointerup", e => {
+    dragging = false; canvas.classList.remove("dragging");
+    try { canvas.releasePointerCapture(e.pointerId); } catch(_){}
+  });
+
+  addEventListener("resize", resize);
+  (function autoOrbit(){ if(!reduce && !dragging) yaw += 0.0009; requestAnimationFrame(autoOrbit); })();
+
+  /* ------------------------------------------------------------------ boot */
+  select(CHANNELS[0]);              // render the chrome first, so a paint fault can't blank it
+  resize();                         // sizes the canvas and paints the first frame
+  aiStatus();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
