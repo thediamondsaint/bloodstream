@@ -11,8 +11,25 @@ ranked fixes that name exact identifiers.
 | **Ravi**, product designer who builds social and multiplayer games | is this genuinely new and social, or a screensaver |
 | **Marta**, staff product designer and engineer shipping consumer desktop apps | does it look professional, and would she ship it |
 
-Their reports are below, unedited. Their triage — what was fixed in this pass and what was
-accepted as roadmap — is at the end.
+Their reports are below, unedited. They audited the earlier browser prototype, not the native
+IRC transport added later. Their original triage remains at the end as historical review context.
+
+## Current implementation status — 2026-12-29
+
+- The Windows app now runs in a Tauri 2 shell with a Rust/Tokio transport using verified TLS.
+- Verified live on TwistedNet: registration, TLS connection, and server-confirmed joins of
+  `#twisted` and `#dev`; one clearly labeled test PRIVMSG in `#dev` appeared as the app's own
+  server echo.
+- Automated checks at this checkpoint: 48 Node tests, 11 Rust tests, `cargo fmt --check`, and
+  Clippy with warnings denied. Provider tests are fixture-based; no authorized live AI inference
+  was available or attempted.
+- The IRC implementation currently supports registration, PING/PONG, messages/notices, JOIN/PART,
+  TOPIC, NAMES, common numeric errors, `/join`, `/part`, `/msg`, and opt-in reconnect. It does not
+  claim full IRCv3/CAP/SASL or tested recovery from an actual network drop.
+- The NSIS installer was built, installed per-user, and launched at build `2026.12.29.1`; it is
+  unsigned and not yet published. End-to-end reconnect, live AI provider authentication, broader
+  network compatibility, and accessibility review remain open. This status is implementation
+  evidence, not a new independent third-party audit.
 
 ---
 

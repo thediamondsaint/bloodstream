@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Bloodstream",
+  "version": "0.1.0",
+  "identifier": "com.bloodstream.irc",
+  "build": {
+    "frontendDist": "../web-dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Bloodstream — Written in Blood",
+        "width": 1480,
+        "height": 940,
+        "minWidth": 980,
+        "minHeight": 680,
+        "backgroundColor": "#08070a"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' ipc: http://ipc.localhost https: http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "category": "SocialNetworking",
+    "shortDescription": "A spatial IRC client with optional AI tools",
+    "longDescription": "Bloodstream is a Windows IRC client that turns servers into galaxies, channels into stars, and people into orbiting planets.",
+    "publisher": "Bloodstream",
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

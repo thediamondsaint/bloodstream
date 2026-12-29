@@ -2,3 +2,4 @@
 *.log
 .blood/
 target/
+desktop/web-dist/

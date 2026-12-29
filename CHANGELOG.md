@@ -4,6 +4,16 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.29.1 — Windows native IRC client foundation
+
+- **Added the Windows desktop shell:** Tauri 2 hosts the existing Bloodstream interface in WebView2; the browser/GitHub Pages path remains an explicitly labeled demo.
+- **Added a native TLS IRC transport:** Rust/Tokio uses verified platform TLS, validates IRC line limits and user input, registers nicknames, answers server PING, and surfaces connection, channel, member, topic, message, and server-error events.
+- **Added first-run connection settings and client commands:** server, nickname, optional unsaved server password, and first channel; `/join`, `/part`, and `/msg` operate through the native transport. No server password is persisted.
+- **Added opt-in reconnect:** capped exponential backoff and rejoin of known rooms; automatic retry is blocked when a server password would be needed, and AI never sends chat automatically.
+- **Fixed live room selection and registration errors:** private notices cannot steal selection before a server-confirmed JOIN; server rejection details identify the requested channel and release a failed registration screen.
+- **Verified:** live TLS registration and server-confirmed joins to TwistedNet `#twisted` and `#dev`; one clearly labeled `#dev` test PRIVMSG appeared as the app's own server echo. `node --test tests/*.test.mjs` (48 passed); `cargo fmt --check`, 11 Rust tests, and Clippy with warnings denied. The NSIS installer was built, installed per-user, and launched with build stamp `2026.12.29.1`; its SHA-256 is recorded alongside the artifact. Provider tests use fixtures; no live paid AI inference was attempted.
+- **Still pending:** real network-drop automatic reconnect, live provider authentication/inference, broader network compatibility, installer signing, and public artifact publication. The IRC implementation is a useful core subset, not complete IRCv3/SASL support.
+
 ## 2026.12.28.11 — public AI key safety warning
 
 - **Made the BYOK risk explicit in the settings dialog:** a browser key is available to page scripts while unlocked; OpenAI advises against exposing API keys to client-side code. The UI now recommends only a restricted, low-spend key for this trusted HTTPS prototype.

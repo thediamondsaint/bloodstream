@@ -12,13 +12,15 @@ test('Bloodstream branding and drop icon are the product identity', () => {
   assert.match(html, /\.brand small\{[^}]*margin-left:6px/);
 });
 
-test('startup launchpad offers server discovery and nickname-only demo entry', () => {
+test('startup launchpad offers server discovery, nickname sign-in, and an optional unsaved network password', () => {
   assert.match(launchpad, /role="dialog"/);
   assert.match(launchpad, /id="serverList"/);
   assert.match(launchpad, /id="serverSearch"/);
   assert.match(launchpad, /id="nickField"/);
+  assert.match(launchpad, /id="serverPasswordField"/);
+  assert.match(launchpad, /id="firstChannelField"/);
   assert.match(launchpad, /id="launchConnect"/);
-  assert.doesNotMatch(launchpad, /type="password"/i);
+  assert.match(launchpad, /never saved/);
 });
 
 test('mobile navigation exposes map, channels, chat, and settings as distinct screens', () => {

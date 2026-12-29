@@ -1,15 +1,15 @@
 # HANDOFF — Bloodstream
 
 Everything a fresh session needs to pick this up without re-reading the whole history.
-Last updated for build **2026.12.28.11**.
+Last updated for build **2026.12.29.1**.
 
 ---
 
 ## What this is
 
-**Bloodstream — Written in Blood** — Saint's branded 3D IRC client concept. The name is final; the icon is a small red blood drop in `assets/bloodstream-drop.svg`. A **server is a galaxy**, each **channel is a star**, the **planets orbiting a star are the people in that channel**, and every body's **size is its activity**. A speaker's planet flares and throws an expanding ring ripple while the same event appends the line to the transcript.
+**Bloodstream — Written in Blood** — Saint's spatial IRC client. The icon is a small red blood drop in `assets/bloodstream-drop.svg`. A **server is a galaxy**, each **channel is a star**, the **planets orbiting a star are the people in that channel**, and every body's **size is its activity**. A speaker's planet flares and throws an expanding ring ripple while the same event appends the line to the transcript.
 
-It is a design reference for a client to be written in **[Blood](https://blood-lang.org)**. The interactive prototype is `index.html` plus its small external icon asset.
+The active Windows client is Tauri 2 + WebView2 with a Rust/Tokio IRC transport using platform-verified TLS. `index.html` remains the UI source and the browser/GitHub Pages demo. `blood-probe/` is an earlier Blood-language feasibility probe, not the active application.
 
 | | |
 |---|---|
@@ -23,26 +23,24 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 
 ## Current state
 
-- Build **2026.12.28.11**. The header shows the build stamp; that is deliberate.
+- Build **2026.12.29.1**. The header shows the build stamp; that is deliberate.
 - Controls use a thin plate-glass language: translucent graphite, crisp neutral hairlines, restrained bevel, one crimson primary, tactile press feedback, and high-contrast focus. Blur is used on floating surfaces, not blanket-applied to all content.
-- The app runs on a simulation — **there is no IRC transport yet**, and the UI says so out loud
-  (`demo · no IRC connection`). Do not quietly remove that label; wire the transport first.
-- `index.html` is the app shell; `assets/ai-services.mjs` contains provider, vault, usage, image-generation, and Imgur adapters; `assets/bloodstream-drop.svg` is the brand asset. `orbit-v1.html` and `solar-v2.html` are earlier models kept for comparison. `blood-probe/` is a real Blood project that builds and opens a native window on Windows.
-- The Launchpad opens before the app and can be reopened from Connect or More. It selects a
-  configured sample network and a per-network nickname. It stores no server password. The local
-  identity profile contains nicknames, selected network, and demo attention mode; separate AI preferences store non-secret settings, and saved provider keys live only in the opt-in encrypted AI vault.
+- The Windows Tauri shell uses a native verified-TLS IRC transport. The normal browser/Pages route remains a labeled demo (`demo · no IRC connection`); do not claim raw IRC works in a browser without a WebSocket bridge.
+- `index.html` is the shared UI source; `assets/desktop-bridge.mjs` binds it to native commands; `assets/ai-services.mjs` contains provider, vault, usage, image-generation, and Imgur adapters; `assets/bloodstream-drop.svg` is the brand asset. `desktop/src-tauri/src/lib.rs` holds parser/validation logic and `main.rs` owns TLS sessions and event handling. `orbit-v1.html` and `solar-v2.html` are earlier models kept for comparison. `blood-probe/` is the historical Blood project.
+- The Launchpad opens before the app and can be reopened from Connect or More. Native onboarding accepts server address, nickname, optional unsaved server password, and first channel. The local identity profile stores nicknames, selected network, first channel, and opt-in auto-reconnect; it never stores the server password. Separate AI preferences store non-secret settings, and saved provider keys live only in the opt-in encrypted AI vault.
 - The portrait app has dedicated Map / Channels / Chat / More bottom navigation. Channel selection moves
   from the channel list into chat; More opens graphics, channel, AI, and profile settings.
 - Clicking a planet opens a glass detail card beside it with its person, channel topic, and top three
-  users by current demo activity. The card tracks the selected planet and clamps to the stage; People
-  list selection opens the same card and moves a mobile user to Map. With AI enabled and provider credentials configured, a user can explicitly request a summary of the current local/demo transcript; otherwise it shows the labeled sample recap. It cannot summarize live IRC yet.
-- AI supports direct browser BYOK for OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints. Chat and summary calls are explicit and operate on up to 50 local/demo lines; transcript is declared untrusted to the model. Model/connection checks and usage reads are user-triggered, and image generation/Imgur upload can prepare a link in the composer. Keys are session-only unless saved in an opt-in AES-GCM/PBKDF2 vault with a 12+ character passphrase. The key remains available to page scripts while unlocked; use only restricted, low-spend keys for this trusted prototype. A public AI service requires a server-side proxy and per-user limits, not implemented here. OpenRouter's remaining amount is a per-key spending cap, not an account balance; provider availability varies. No live paid-provider request was verified without a user credential. Imgur upload needs the user's registered public Client ID. There is no IRC send path.
+  users by activity. The card tracks the selected planet and clamps to the stage; People list selection opens the same card and moves a mobile user to Map. In the native app, an explicit AI request can use up to 50 recent lines from the selected live transcript; the browser demo uses local/demo text. No provider inference was verified in this pass.
+- AI supports direct WebView BYOK for OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints. Chat, summary, model/connection checks, usage reads, and image generation are user-triggered. Transcript is declared untrusted to the model, and AI never automatically sends IRC messages. Keys are session-only unless saved in an opt-in AES-GCM/PBKDF2 vault with a 12+ character passphrase. The key remains available to page scripts while unlocked; use only restricted, low-spend keys. A public AI service requires a server-side proxy and per-user limits, not implemented here. OpenRouter's remaining amount is a per-key spending cap, not an account balance; provider availability varies. Local model endpoints were offline and no live provider request was made. Imgur upload needs the user's registered public Client ID; its generated URL is only sent after the user submits it.
+- Native IRC currently handles verified TLS, registration, PING/PONG, PRIVMSG/NOTICE, JOIN/PART, TOPIC, NAMES, numeric errors, and explicit disconnect; UI commands are `/join`, `/part`, `/msg`. It is not complete IRCv3: CAP/SASL, ISUPPORT, and server-specific extensions are not implemented. Auto-reconnect is opt-in with capped backoff/rejoin; it is blocked when a server password would need to be persisted. A real network-drop reconnect test remains outstanding.
 - Catch up opens a labeled sample recap; Share creates a network/channel deep link back to the
   demo. Attention mode filters demo chatter only — none of these imply live server features.
-- Previously working and verified: galaxy rendering, 58-channel catalogue, 4–50 star selection,
+- Previously working and verified: galaxy rendering, 58-channel demo catalogue, 4–50 star selection,
   joined/favourites/all/custom, dim unjoined, focus/follow camera, chat in three layouts, People
   and AI tabs, graphics options, keyboard shortcuts, planet/transcript reaction, persistent prefs.
-- All checks: `node --test tests/*.test.mjs` (fixtures; no paid provider auth).
+- Verified this checkpoint: live TLS connect and self-JOIN to TwistedNet `#twisted` and `#dev`; in `#dev`, the app displayed its own server-echo for one clearly labeled test PRIVMSG. The NSIS installer was built, silently installed per-user, and the installed app launched with build stamp `2026.12.29.1`. `node --test tests/*.test.mjs` (48 passed); `cargo fmt --check`; 11 Rust tests; Clippy with warnings denied. Provider checks use fixtures; no paid provider auth. The installer is unsigned; its SHA-256 is recorded beside it.
+- Still open: actual network-drop reconnect acceptance, live provider authentication/inference, broader server compatibility, and accessibility/runtime review of the native app. Do not call the client release-complete while these remain open.
 
 ## Shipping — always do it this way
 
@@ -84,6 +82,7 @@ Saint wants **every change pushed and documented**, not left in local commits.
   `renderLog` (has an empty state), `select`, `flashNick`.
 - **Camera views** — `resetCam`, `focusStar`, `syncViewSeg`.
 - **AI services** — `assets/ai-services.mjs`: direct provider adapters, model discovery, provider status/usage, transcript formatting, AES-GCM vault, image generation, and Imgur upload. `index.html` owns the panel wiring and per-channel summaries.
+- **Desktop transport** — `assets/desktop-bridge.mjs` owns the JS IPC contract; `desktop/src-tauri/src/lib.rs` owns bounded protocol parsing/validation; `desktop/src-tauri/src/main.rs` owns TLS, registration, events, and the native command surface.
 - **UI** — `renderGalaxies`, `renderSystems`, `renderPeople`, `renderBodyInspector`/`syncBodyInspector`, `applyChatPrefs`, `setTab`,
   `renderGfx`/`openGfx`, `renderChanModal`/`applyChannels`/`openChans`,
   `renderLaunchpadServers`/`showLaunchpad`, `setMobileScreen`, catch-up/share handlers,
@@ -104,41 +103,35 @@ Saint wants **every change pushed and documented**, not left in local commits.
 
 ## Open work, in priority order
 
-Carried from `AUDIT.md`, which records each reviewer's exact words. The remaining audit items below are unstarted.
+1. **Finish Windows distribution:** the NSIS artifact is built and the per-user install/run passed.
+   Installer signing and public artifact publication remain; keep the release labeled as an
+   unsigned preview while reconnect/provider acceptance is incomplete.
+2. **Exercise reconnect end-to-end:** force an owned test session to disconnect, verify opt-in
+   capped retry and room rejoin, verify opt-out/manual disconnect, and keep server passwords out
+   of persistence.
+3. **Broaden core IRC acceptance:** test permission/key/invite join errors in UI; exercise
+   private `/msg`, `/part`, disconnect/reconnect, and nickname conflicts. Multiple-channel join
+   and a live `#dev` PRIVMSG server-echo are now verified.
+   Decide whether `/nick`, `/topic`, and `/me` belong in this release. Do not claim CAP/SASL/IRCv3.
+4. **Live AI acceptance:** only with user-authorized credentials or an explicitly available local
+   model; verify provider, live transcript boundary, and failure behavior. No billable inference
+   without explicit user authorization.
+5. **Native UI review:** keyboard/screen-reader semantics, settings focus, error and empty states,
+   window sizes, and release-build screenshot evidence.
 
-1. **A real transport.** Everything else is ordering. Wire an IRC session (the Blood bot in
-   `C:\Users\lord_\Documents\bloodbot` already does plaintext 6667 against TwistedNet), feed
-   incoming and sent lines through one event path into `speak`-equivalent state, and remove the
-   `demo · no IRC connection` label.
-2. **Ravi's multiplayer set** — the answer to "why is this not a screensaver":
-   - **Dock**: pin your planet to a channel with a rim other clients can see; the star shows a
-     docked count at galaxy zoom. Needs per-session user id, docked channel, heartbeat, expiry.
-   - **Meet Here**: invite a person to a star or a line; they get a dashed route and Accept; on
-     accept both cameras fly there and the line pins in both transcripts.
-   - **Reply Arc**: a thin arc between two planets for an actual reply, clickable to show both
-     lines. Track message/reply/author ids.
-3. **Signal Relay** (the game) — 3–6 players, 90 seconds, three channels. A comet laps the source
-   star; inside a marked arc both stars show a 5-second gate; the source presses Transmit and the
-   destination presses Catch. A hit streaks the signal to the next star. Server owns route, clock,
-   dock eligibility and one handoff per gate.
-4. **Event-timestamped speech.** `speak()` should stamp the time and the draw functions derive
-   their envelope from it, so the beat does not change with frame rate. Today `advance()` and the
-   draw functions both age it.
-5. **A rear/front split of the orbit rings**, so an orbit passes behind its star instead of over
-   it.
-6. **Real reduced motion** — static effects and instant camera moves, not slower motion.
-7. **A denser spiral** — a ridge and a dark lane per arm. The disc is a scatter today.
-8. **Canvas accessibility** — `#sky` has no keyboard or screen-reader interface, `#tabs` exposes
-   no selected state, dialogs do not manage or return focus, `#log` has no announcement semantics.
-9. **Stop rebuilding the rails.** `renderSystems()` and `renderPeople()` replace their buttons
-   every half second, which steals focus and resets hover. Update in place.
-10. **Reuse geometry in `renderRings`** — 55 projections per ring is the frame's biggest cost.
-11. **The Blood build.** Only text rendering is proven inside Blood's own UI stack. Shaders,
-    textures and a real 3D scene there are the next spike; then the protocol layer in Blood
-    (`blood-probe/` shows the package set that builds: `ui`, `ui.app`, and `ui.app` needs
-    `allow_ffi: true` on its own `Dep`).
-12. **Choose delivery after feasibility:** browser/PWA versus desktop install versus both; no route is locked yet. The responsive mobile browser layout is prototyped, not a native/PWA package. Recommended first public setup is static GitHub Pages for the demo plus a separate Railway Hobby WebSocket↔IRC bridge for a live beta; verify the current pricing and set resource/abuse limits before inviting users.
-13. **Live provider verification and production threat model.** Provider/image UI and adapter contracts pass fixture tests, but no paid provider call was made without the user's key. Test the supported provider/browser CORS path only with explicit user-supplied credentials; decide whether the production build needs an owned, rate-limited proxy.
+### Longer-term product roadmap
+
+- **Ravi's multiplayer set** — Dock (shareable channel presence), Meet Here (invite a person to a
+  star or line), and Reply Arc (visual reply relation); each needs a server-side presence model.
+- **Signal Relay** — 3–6 player timed handoff game across channels, with server-owned route,
+  clock, eligibility, and one handoff per gate.
+- **Renderer polish:** event-timestamped speech, rear/front orbit-ring split, true reduced motion,
+  denser spiral, accessibility for the canvas/tabs/log, keyed rail updates, and reusable ring
+  geometry. Review old `AUDIT.md` items against the live app before implementing them.
+- **Web client:** GitHub Pages is still a browser demo. A real browser client would need a
+  separate secured WebSocket↔IRC bridge; it is not a Windows-client prerequisite.
+- **Historical Blood spike:** it remains in `blood-probe/`; the current runtime is Tauri/Rust, so
+  do not revive a Blood implementation without a new explicit product decision.
 
 
 ## Gotchas that will cost you an hour each
@@ -189,8 +182,7 @@ be judging a 156px-wide stage. Check `document.documentElement.scrollWidth <= cl
 ## Conventions
 
 - Terminology: **galaxy = server, star = channel, planet = person, ring = orbit.**
-- The whole app is one file on purpose — it is the download-one-file and Pages story. Do not split
-  it into a build step.
-- Comment the *why* at any non-obvious decision; this file is the spec for the Blood rewrite.
+- `index.html` remains the shared UI source; Tauri stages it into ignored `desktop/web-dist/`. The native Rust runtime is separate and required for raw IRC TLS.
+- Comment the *why* at any non-obvious decision; keep README, design notes, handoff, and changelog aligned with verified behavior.
 - Saint wants each change pushed to GitHub and documented in the same pass, and wants the
   substance of the work told to him in chat, not just logged.

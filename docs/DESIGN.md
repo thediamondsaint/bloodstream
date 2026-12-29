@@ -95,20 +95,36 @@ the world keeps time either way.
 
 ## Preferences
 
-`localStorage` holds `bloodstream.gfx`, `bloodstream.chat`, `bloodstream.channels`, `bloodstream.profile`, and `bloodstream.ai.profile` (provider/model/base URL and public Imgur Client ID only). Provider keys stay in page memory unless the user explicitly opts into `bloodstream.ai.vault`, an AES-GCM-256 envelope derived with PBKDF2-SHA-256 and a passphrase of at least 12 characters. The vault passphrase is never saved. This protects data at rest only: it does not protect an unlocked session from malicious same-origin scripts. The Launchpad asks for no server password and does not require a Bloodstream account.
+`localStorage` holds `bloodstream.gfx`, `bloodstream.chat`, `bloodstream.channels`, `bloodstream.profile`, and `bloodstream.ai.profile` (provider/model/base URL and public Imgur Client ID only). Provider keys stay in page memory unless the user explicitly opts into `bloodstream.ai.vault`, an AES-GCM-256 envelope derived with PBKDF2-SHA-256 and a passphrase of at least 12 characters. The vault passphrase is never saved. This protects data at rest only: it does not protect an unlocked session from malicious same-origin scripts. The native Launchpad asks for an optional server password but never persists it; it requires no Bloodstream account.
+
+## Native IRC transport
+
+The Windows shell is Tauri 2 + WebView2. `desktop/src-tauri/src/lib.rs` contains the parser,
+line/channel/nickname validators, and bounded outbound message construction. `main.rs` owns a
+Tokio TCP+`native-tls` session and exposes only typed connection, join, part, send, and disconnect
+commands. TLS certificate validation is enabled; the reader handles IRC framing, rejects
+oversized lines, answers `PING`, and emits registration, message/notice, self/member JOIN/PART,
+topic, NAMES, numeric error, and disconnect events. The UI only marks a room joined after the
+server's self-JOIN echo.
+
+This is deliberately a usable IRC core, not full IRCv3: CAP/SASL, ISUPPORT negotiation,
+server discovery, DCC, and network-specific extensions are outside the verified scope. `/join`,
+`/part`, and `/msg` are user actions. Auto-reconnect is separately opt-in, uses capped backoff,
+and re-joins rooms; it does not save a password and therefore refuses to retry when a password
+would be required. A real network-drop recovery test is still needed.
 
 ## AI request boundaries
 
-The browser calls OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, or a configured OpenAI-compatible endpoint directly. No request runs automatically. User-triggered chat and summary calls contain the prompt and at most 50 recent lines from the selected local/demo channel transcript; they do not include live IRC history yet. Model discovery, provider connection checks, OpenRouter per-key usage, image generation, and Imgur upload are separate explicit actions. OpenRouter's remaining figure is a per-key spending cap, not account balance; other providers may not make balance data available to a normal inference key. The Image Studio can generate through OpenRouter or OpenAI, then optionally upload through a registered Imgur public Client ID. Its final URL is prepared in the composer but never sent because no IRC transport exists.
+The WebView calls OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, or a configured OpenAI-compatible endpoint directly. No request runs automatically. User-triggered chat and summary calls contain the prompt and at most 50 recent lines from the selected channel transcript (live IRC in the native app; local/demo in a browser). Model discovery, provider connection checks, OpenRouter per-key usage, image generation, and Imgur upload are separate explicit actions. OpenRouter's remaining figure is a per-key spending cap, not account balance; other providers may not make balance data available to a normal inference key. The Image Studio can generate through OpenRouter or OpenAI, then optionally upload through a registered Imgur public Client ID. Its final URL is prepared in the composer; the user must submit it to send it to a live room. The current pass had no provider credentials and no local model listening, so real inference remains unverified.
 
 Direct browser BYOK avoids a key-owning Bloodstream proxy, but the key is available to this page's scripts while unlocked. OpenAI advises against exposing API keys in client-side code, so this path is for a trusted prototype with restricted, low-spend keys only. A public production AI service needs a server-side proxy with per-user authentication, quotas, and abuse controls; this prototype has none. Browser CORS policies can also block a provider. The prototype's automated tests use fixtures; a live paid-provider request still requires a user's own credentials and has not been verified here.
 
 
 ## Launchpad and mobile shell
 
-The app opens on the **Bloodstream — Written in Blood** Launchpad: select one of the configured sample networks, choose a nickname, and set demo attention to all joined rooms, the current room, or quiet. It is a prototype entry screen; selecting **Enter the Bloodstream demo** changes local simulation state and never opens an IRC socket.
+The app opens on the **Bloodstream — Written in Blood** Launchpad. In the Windows desktop build it accepts a server address, nickname, optional unsaved server password, and optional first channel, then connects via native verified TLS. In a normal browser, the same page remains a demo and never opens an IRC socket.
 
-At 760px and below, the client uses one mobile screen at a time: **Map**, **Channels**, **Chat**, and **More**. More exposes graphics, channel, AI, and identity settings. Selecting a channel from the list returns to Chat; the map has its own viewport, while the composer and bottom navigation respect mobile touch sizes and safe areas. Share links encode network/channel and reopen the Launchpad with that destination. Catch-up displays the authored demo recap, with a button back to the source transcript; neither behavior is live until the IRC layer exists.
+At 760px and below, the client uses one mobile screen at a time: **Map**, **Channels**, **Chat**, and **More**. More exposes graphics, channel, AI, and identity settings. Selecting a channel from the list returns to Chat; the map has its own viewport, while the composer and bottom navigation respect mobile touch sizes and safe areas. Share links encode network/channel and reopen the Launchpad with that destination. Catch-up still displays an authored demo recap rather than fetching server history; the mobile web shell has no live IRC bridge.
 
 ## Interface materials and controls
 
@@ -116,14 +132,13 @@ The mobile and desktop shells use a deliberately restrained, iPhone-influenced *
 
 ## Planet detail inspector
 
-Clicking a planet opens a non-modal glass card anchored beside the selected person in the map. It shows the person's channel, the channel topic, and the top three members by current demo activity. The anchor follows the planet as the camera moves and clamps the card inside the stage; a tap on a person in the People list opens the same detail and takes mobile users back to Map. The optional AI summary section appears only after AI is enabled. With provider credentials, the user can explicitly request a summary of the current local/demo transcript; without credentials, the card shows the labeled sample recap. Neither can summarize live IRC until transport exists.
+Clicking a planet opens a non-modal glass card anchored beside the selected person in the map. It shows the person's channel, the channel topic, and the top three members by current activity. The anchor follows the planet as the camera moves and clamps the card inside the stage; a tap on a person in the People list opens the same detail and takes mobile users back to Map. The optional AI summary section appears only after AI is enabled. In the native app, a configured provider can be explicitly asked to summarize the current live room transcript; without credentials, the card shows the labeled sample recap. The browser demo still only has demo transcript data, and live provider inference has not been verified.
 
-## The Blood path
+## Historical Blood path
 
-Blood 0.0.26 builds and opens a native D3D12 window on this machine (`blood-probe/`), so the
-protocol layer and the renderer can plausibly ship in one language. Rust remains the fallback
-for one seam only: TLS, because Blood's own docs mark its crypto unaudited. This prototype is
-the design reference for that build, not the build itself.
+Blood 0.0.26 builds and opens a native D3D12 window on this machine (`blood-probe/`). That was
+the original feasibility study. The current Windows client chose Tauri 2 + Rust/Tokio and
+platform-verified TLS; the Blood probe is not part of the running app.
 
 ## Updating it
 
@@ -139,13 +154,11 @@ different claims; this checks the second one.
 
 ## Known limits
 
-- The transcript is a mock — there is no IRC connection yet. The galaxy is driven by a
-  simulation whose shape matches what a real session would produce.
+- The browser/GitHub Pages route is still a mock; the Windows Tauri app has the native IRC transport.
 - AI service and UI tests use deterministic fixtures. No provider key was available for a live, paid inference/image call, and CORS behavior depends on each provider's current browser policy.
 - Mobile is a responsive web prototype; there is no installable iOS/Android package or PWA service worker yet.
-- Image sharing requires the user's own registered Imgur Client ID; uploaded links are prepared in the composer but are not sent to IRC.
-- Only text rendering was proven inside Blood's own UI stack; shaders, textures and a real 3D
-  scene there are still an open spike.
+- Image sharing requires the user's own registered Imgur Client ID; generated links are staged in the composer and require a separate user send.
+- IRC currently lacks SASL/CAP/IRCv3 and has not passed real network-drop reconnect acceptance.
 - No accounts or IRC transcript history on disk; persistent client preferences and an optional encrypted AI-key vault are stored locally.
 - The label de-clutter is greedy, not optimal — on a dense screen a low-priority label can win
   a spot that a slightly more important one would have used better.
