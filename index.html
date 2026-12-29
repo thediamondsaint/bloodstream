@@ -95,6 +95,7 @@
   .legend{display:flex;flex-direction:column;gap:2px;color:var(--dim);font-size:11px;font-family:var(--mono);line-height:1.55;pointer-events:none}
   .legend b{color:var(--star);font-weight:600}
   .legend i{color:var(--accent-soft);font-style:normal}
+  .legend .keys{color:#413a48;margin-top:2px}
   .zoomers{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
   .zbtn{height:30px;min-width:30px;padding:0 9px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:12px}
   .zbtn:hover{color:var(--ink);border-color:#3a3140}
@@ -281,6 +282,7 @@
           <div class="chip"><div class="k">Stars</div><div class="v" id="hudStars">—</div></div>
           <div class="chip"><div class="k">Planets</div><div class="v" id="hudPlanets">—</div></div>
           <div class="chip"><div class="k">Speaking</div><div class="v" id="hudLive">—</div></div>
+          <div class="chip"><div class="k">FPS</div><div class="v" id="hudFps">—</div></div>
         </div>
         <div class="hint" id="hint">galaxy = server · star = channel · planet = person · size = activity</div>
         <div class="hud-bottom">
@@ -288,6 +290,7 @@
             <span><b>✷</b> a star is a channel — click one to zoom in and read it</span>
             <span><b>●</b> its planets are the people in it</span>
             <span><i>◌</i> a ring is a planet's orbit; it flares when that person talks</span>
+            <span class="keys">g graphics · o orbits · 1 2 3 tabs · space pause · f focus · r galaxy</span>
           </div>
           <div class="zoomers">
             <button class="zbtn" id="zOut" title="Zoom out">−</button>
@@ -379,7 +382,8 @@
         <div class="swatches" id="themes"></div>
       </div>
       <div class="optgrid">
-        <div class="field"><label>Orbit rings</label><div class="radios" id="optRings"></div></div>
+        <div class="field"><label>Show orbits</label><div class="radios" id="optOrbits"></div></div>
+        <div class="field"><label>Orbit style</label><div class="radios" id="optRings"></div></div>
         <div class="field"><label>Motion</label><div class="radios" id="optMotion"></div></div>
         <div class="field"><label>Starfield</label><div class="radios" id="optStars"></div></div>
         <div class="field"><label>Nebula dust</label><div class="radios" id="optDust"></div></div>
@@ -552,10 +556,11 @@
     "#gaming":210,"#music":330,"#rust":28,"#irc":150,"#python":200,"#linux":95,"#net":275 };
 
   /* ============================== graphics prefs ============================== */
-  const DEFAULTS = { theme:"crimson", rings:"glow", motion: reduce ? "slow" : "normal", stars:"dense",
+  const DEFAULTS = { theme:"crimson", orbits:"on", rings:"glow", motion: reduce ? "slow" : "normal", stars:"dense",
                      dust:"on", glow:"on", trails:"short", labels:"always", quality:"high" };
   let gfx = Object.assign({}, DEFAULTS);
   try { const raw = localStorage.getItem("orbchat.gfx"); if (raw) gfx = Object.assign(gfx, JSON.parse(raw)); } catch(_){}
+  if (gfx.rings === "off"){ gfx.orbits = "off"; gfx.rings = "glow"; }   // migrate the old combined setting
   const chatPrefs = { layout:"compact", size:"m", time:true, merge:false, wide:false };
   try { const raw = localStorage.getItem("orbchat.chat"); if (raw) Object.assign(chatPrefs, JSON.parse(raw)); } catch(_){}
   const savePrefs = () => { try {
@@ -765,9 +770,9 @@
     // orbit rings + trails, drawn under the bodies
     for (const s of stars){
       const near = s === focus || (focus && Math.hypot(s.x-focus.x, s.z-focus.z) < 3.2);
-      if (gfx.rings === "off" && !near) continue;
+      if (gfx.orbits !== "on" && gfx.trails === "off") continue;
       if (offscreen(sproj.get(s)) && s !== focus) continue;   // a distant ring otherwise arcs across the view
-      renderRings(g, s, near);
+      renderRings(g, s, near, gfx.orbits === "on");
     }
 
     // ---- depth-sorted bodies ----
@@ -795,64 +800,100 @@
       if (it.kind === "star") labels.push(it);
     }
 
-    // labels
+    // labels — drawn last, de-cluttered, most important first
     if (gfx.labels !== "off"){
       const zoomed = cam.zoom > 1.9;
-      for (const it of labels){
+      const placed = [];
+      const fits = (x, y, w) => {
+        const r = { x: x - w/2 - 4, y: y - 11, w: w + 8, h: 15 };
+        for (const d of placed) if (!(r.x + r.w < d.x || r.x > d.x + d.w || r.y + r.h < d.y || r.y > d.y + d.h)) return false;
+        placed.push(r); return true;
+      };
+      const label = (x, y, text, font, colour, alpha) => {
+        g.font = font; g.textAlign = "center";
+        if (!fits(x, y, g.measureText(text).width)) return;
+        g.globalAlpha = alpha; g.fillStyle = colour; g.fillText(text, x, y); g.globalAlpha = 1;
+      };
+      const starItems = labels.slice().sort((a,b) => {
+        const rank = it => it.s.ch === current ? 1e9 : it === hover ? 9e8 : it.s.activity;
+        return rank(b) - rank(a);
+      });
+      for (const it of starItems){
         const sel = it.s.ch === current;
-        const show = gfx.labels === "always" || sel || it === hover || zoomed;
-        if (!show) continue;
-        g.globalAlpha = sel ? 1 : 0.72;
-        g.fillStyle = sel ? "#fff" : "rgba(232,226,240,.86)";
-        g.font = `600 ${Math.max(10, 12*it.k)}px ui-monospace,monospace`;
-        g.textAlign = "center";
-        g.fillText(it.s.ch.key, it.x, it.y + 13*it.k + 10);
-        g.globalAlpha = 1;
+        if (!(gfx.labels === "always" || sel || it === hover || zoomed)) continue;
+        label(it.x, it.y + 13*it.k + 10, it.s.ch.key,
+              `600 ${Math.max(10, 12*it.k)}px ui-monospace,monospace`,
+              sel ? "#fff" : "rgba(232,226,240,.86)", sel ? 1 : 0.72);
       }
-      for (const it of items){
-        if (it.kind !== "planet") continue;
+      const planetItems = items.filter(it => it.kind === "planet").sort((a,b) => b.pl.act - a.pl.act);
+      for (const it of planetItems){
         const near = it.s === focus || (focus && Math.hypot(it.s.x-focus.x, it.s.z-focus.z) < 3.2);
         if (!(near || it === hover || cam.zoom > 3.1)) continue;
-        g.globalAlpha = 0.8;
-        g.fillStyle = "rgba(232,226,240,.8)";
-        g.font = `500 ${Math.max(9.5, 10*it.k)}px ui-monospace,monospace`;
-        g.textAlign = "center";
-        g.fillText(it.pl.nick, it.x, it.y + 10*it.k + 8);
-        g.globalAlpha = 1;
+        label(it.x, it.y + 10*it.k + 8, it.pl.nick,
+              `500 ${Math.max(9.5, 10*it.k)}px ui-monospace,monospace`,
+              "rgba(232,226,240,.8)", 0.8);
       }
     }
+
+    // vignette, so the edges fall away and the middle reads
+    const vig = g.createRadialGradient(W/2, H/2, Math.min(W,H)*0.40, W/2, H/2, Math.max(W,H)*0.76);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(0,0,0,.45)");
+    g.fillStyle = vig; g.fillRect(0, 0, W, H);
   }
 
-  function renderRings(g, s, near){
+  function renderRings(g, s, near, drawRings){
     const mode = gfx.rings;
     const lowQ = gfx.quality === "low";
     for (const pl of s.planets){
       const steps = lowQ ? 28 : 54;
-      g.beginPath();
-      for (let i=0;i<=steps;i++){
-        const a = (i/steps)*Math.PI*2;
+      const orbitPt = a => {
         const ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
         const lx = Math.cos(a)*pl.R, lz = Math.sin(a)*pl.R;
         const x1 =  lx*Math.cos(pl.yaw) - lz*Math.sin(pl.yaw);
         const z1 =  lx*Math.sin(pl.yaw) + lz*Math.cos(pl.yaw);
-        const p = project({ x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci });
-        if (i===0) g.moveTo(p.x,p.y); else g.lineTo(p.x,p.y);
-      }
+        return project({ x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci });
+      };
       const speaking = pl.speak > 0.02;
-      if (mode === "glow" && !lowQ){
-        g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / ${0.20 + pl.speak*0.5})`
-                                 : "rgba(150,120,150,.11)";
-        g.lineWidth = speaking ? 1.6 : 1;
-      } else if (mode === "dashed"){
-        g.setLineDash([3,5]);
-        g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / .55)` : "rgba(150,120,150,.16)";
-        g.lineWidth = 1;
-      } else {
-        g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / .45)` : "rgba(150,120,150,.14)";
-        g.lineWidth = 1;
+
+      if (drawRings){
+        g.beginPath();
+        for (let i=0;i<=steps;i++){
+          const p = orbitPt((i/steps)*Math.PI*2);
+          if (i===0) g.moveTo(p.x,p.y); else g.lineTo(p.x,p.y);
+        }
+        if (mode === "glow" && !lowQ){
+          g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / ${0.20 + pl.speak*0.5})`
+                                   : "rgba(150,120,150,.11)";
+          g.lineWidth = speaking ? 1.6 : 1;
+        } else if (mode === "dashed"){
+          g.setLineDash([3,5]);
+          g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / .55)` : "rgba(150,120,150,.16)";
+          g.lineWidth = 1;
+        } else {
+          g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / .45)` : "rgba(150,120,150,.14)";
+          g.lineWidth = 1;
+        }
+        g.stroke();
+        g.setLineDash([]);
+
+        // speaking ripple — the ring the planet throws off when it talks
+        if (pl.ripple > 0.01){
+          g.beginPath();
+          for (let i=0;i<=steps;i++){
+            const a = (i/steps)*Math.PI*2;
+            const ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
+            const rr = pl.R * (1 + (1 - pl.ripple) * 0.55);
+            const lx = Math.cos(a)*rr, lz = Math.sin(a)*rr;
+            const x1 =  lx*Math.cos(pl.yaw) - lz*Math.sin(pl.yaw);
+            const z1 =  lx*Math.sin(pl.yaw) + lz*Math.cos(pl.yaw);
+            const p = project({ x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci });
+            if (i===0) g.moveTo(p.x,p.y); else g.lineTo(p.x,p.y);
+          }
+          g.strokeStyle = `hsla(${pl.hue} 92% 72% / ${0.5 * pl.ripple})`;
+          g.lineWidth = 2; g.stroke();
+        }
       }
-      g.stroke();
-      g.setLineDash([]);
 
       // trails
       if (gfx.trails !== "off" && (near || gfx.trails === "long")){
@@ -866,22 +907,6 @@
           g.strokeStyle = `hsla(${pl.hue} 85% 65% / .28)`;
           g.lineWidth = 1.2; g.stroke();
         }
-      }
-      // speaking ripple — the ring the planet throws off when it talks
-      if (pl.ripple > 0.01){
-        g.beginPath();
-        for (let i=0;i<=steps;i++){
-          const a = (i/steps)*Math.PI*2;
-          const ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
-          const rr = pl.R * (1 + (1 - pl.ripple) * 0.55);
-          const lx = Math.cos(a)*rr, lz = Math.sin(a)*rr;
-          const x1 =  lx*Math.cos(pl.yaw) - lz*Math.sin(pl.yaw);
-          const z1 =  lx*Math.sin(pl.yaw) + lz*Math.cos(pl.yaw);
-          const p = project({ x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci });
-          if (i===0) g.moveTo(p.x,p.y); else g.lineTo(p.x,p.y);
-        }
-        g.strokeStyle = `hsla(${pl.hue} 92% 72% / ${0.5 * pl.ripple})`;
-        g.lineWidth = 2; g.stroke();
       }
     }
   }
@@ -980,7 +1005,7 @@
   }
 
   /* ============================== simulation ============================== */
-  let last = 0, lastRaf = 0, lastFallback = 0, simAcc = 0, trailAcc = 0;
+  let last = 0, lastRaf = 0, lastFallback = 0, simAcc = 0, trailAcc = 0, fpsFrames = 0, fpsAcc = 0;
   function speed(){ return gfx.motion === "paused" ? 0 : gfx.motion === "slow" ? 0.45 : gfx.motion === "fast" ? 2.1 : 1; }
 
   // one place that moves the world; painting is optional so a hidden tab can keep up
@@ -1017,7 +1042,15 @@
     cam.zoom += (goal.zoom - cam.zoom)*k;
     cam.yaw += (goal.yaw - cam.yaw)*k*0.6;
     cam.pitch += (goal.pitch - cam.pitch)*k*0.6;
-    if (doPaint) paint();
+    if (doPaint){
+      fpsFrames++; fpsAcc += dt;
+      if (fpsAcc > 0.5){
+        const el = $("#hudFps");
+        if (el) el.textContent = String(Math.round(fpsFrames / fpsAcc));
+        fpsFrames = 0; fpsAcc = 0;
+      }
+      paint();
+    }
   }
 
   function step(ts){
@@ -1251,14 +1284,16 @@
   $("#wideToggle").onclick = () => { chatPrefs.wide = !chatPrefs.wide; applyChatPrefs(); resize(); };
 
   /* ============================== tabs ============================== */
-  $$("#tabs button").forEach(b => b.onclick = () => {
-    $$("#tabs button").forEach(x => x.classList.toggle("on", x === b));
-    $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + b.dataset.t));
-  });
+  $$("#tabs button").forEach(b => b.onclick = () => setTab(b.dataset.t));
+  function setTab(t){
+    $$("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === t));
+    $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + t));
+  }
 
   /* ============================== graphics modal ============================== */
   const OPTS = [
-    ["rings","optRings",[["glow","Glow"],["plain","Plain"],["dashed","Dashed"],["off","Off"]]],
+    ["orbits","optOrbits",[["on","Shown"],["off","Hidden"]]],
+    ["rings","optRings",[["glow","Glow"],["plain","Plain"],["dashed","Dashed"]]],
     ["motion","optMotion",[["paused","Paused"],["slow","Slow"],["normal","Normal"],["fast","Fast"]]],
     ["stars","optStars",[["none","None"],["sparse","Sparse"],["dense","Dense"]]],
     ["dust","optDust",[["on","On"],["off","Off"]]],
@@ -1329,8 +1364,31 @@
   $("#closeModal").onclick = $("#cancelBtn").onclick = () => $("#scrim").classList.remove("show");
   $("#scrim").addEventListener("click", e => { if (e.target === $("#scrim")) $("#scrim").classList.remove("show"); });
   addEventListener("keydown", e => {
-    if (e.key !== "Escape") return;
-    $("#scrim").classList.remove("show"); $("#gfxScrim").classList.remove("show");
+    if (e.key === "Escape"){
+      $("#scrim").classList.remove("show"); $("#gfxScrim").classList.remove("show");
+      return;
+    }
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;   // never hijack typing
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    switch (e.key.toLowerCase()){
+      case "g": openGfx(); break;
+      case "1": setTab("chat"); break;
+      case "2": setTab("people"); break;
+      case "3": setTab("ai"); break;
+      case " ": e.preventDefault(); toggleLive(); break;
+      case "r": focus = null; viewMode = "galaxy"; syncViewSeg(); resetCam(); break;
+      case "f": {
+        const s = stars.find(x => x.ch === current) || stars[0];
+        if (s) focusStar(s, true);
+        break;
+      }
+      case "o":
+        gfx.orbits = gfx.orbits === "on" ? "off" : "on";
+        savePrefs(); renderGfx();
+        toast("orbits " + (gfx.orbits === "on" ? "shown" : "hidden"));
+        break;
+    }
   });
   $$("#providers button").forEach(b => b.onclick = () => {
     cfg.provider = b.dataset.p; cfg.model = MODELS[cfg.provider][0]; cfg.key = "";
@@ -1359,8 +1417,7 @@
     cfg.enabled = true;
     $("#scrim").classList.remove("show");
     aiStatus();
-    $$("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === "ai"));
-    $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-ai"));
+    setTab("ai");
     addSystem(hasKey()
       ? `AI assistant enabled — ${cfg.provider} · ${cfg.model}. The key stays in memory for this session only.`
       : "AI assistant enabled — running the built-in demo summariser. Add a key in AI settings for real answers.");
@@ -1473,7 +1530,11 @@
   $("#zIn").onclick  = () => { goal.zoom = clamp(goal.zoom*1.18, 0.35, 9); };
   $("#zOut").onclick = () => { goal.zoom = clamp(goal.zoom/1.18, 0.35, 9); };
   $("#zReset").onclick = () => { focus = null; viewMode = "galaxy"; syncViewSeg(); resetCam(); };
-  $("#liveToggle").onclick = e => { liveOn = !liveOn; e.currentTarget.setAttribute("aria-pressed", String(liveOn)); };
+  $("#liveToggle").onclick = toggleLive;
+  function toggleLive(){
+    liveOn = !liveOn;
+    $("#liveToggle").setAttribute("aria-pressed", String(liveOn));
+  }
 
   /* ============================== boot ============================== */
   addEventListener("resize", resize);
