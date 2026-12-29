@@ -95,7 +95,14 @@ the world keeps time either way.
 
 ## Preferences
 
-`localStorage` only: `bloodstream.gfx`, `bloodstream.chat`, `bloodstream.channels`, and the optional `bloodstream.profile`. Existing `orbchat.*` visual preferences are read as a migration fallback; new saves use the Bloodstream keys. The profile contains per-network nicknames, the selected sample network, and attention mode only. The Launchpad asks for no server password and does not require a Bloodstream account. The AI key deliberately remains memory-only.
+`localStorage` holds `bloodstream.gfx`, `bloodstream.chat`, `bloodstream.channels`, `bloodstream.profile`, and `bloodstream.ai.profile` (provider/model/base URL and public Imgur Client ID only). Provider keys stay in page memory unless the user explicitly opts into `bloodstream.ai.vault`, an AES-GCM-256 envelope derived with PBKDF2-SHA-256 and a passphrase of at least 12 characters. The vault passphrase is never saved. This protects data at rest only: it does not protect an unlocked session from malicious same-origin scripts. The Launchpad asks for no server password and does not require a Bloodstream account.
+
+## AI request boundaries
+
+The browser calls OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, or a configured OpenAI-compatible endpoint directly. No request runs automatically. User-triggered chat and summary calls contain the prompt and at most 50 recent lines from the selected local/demo channel transcript; they do not include live IRC history yet. Model discovery, provider connection checks, OpenRouter per-key usage, image generation, and Imgur upload are separate explicit actions. OpenRouter's remaining figure is a per-key spending cap, not account balance; other providers may not make balance data available to a normal inference key. The Image Studio can generate through OpenRouter or OpenAI, then optionally upload through a registered Imgur public Client ID. Its final URL is prepared in the composer but never sent because no IRC transport exists.
+
+Direct browser BYOK avoids a key-owning Bloodstream proxy, but browser CORS policies may block a provider. The prototype intentionally does not proxy or collect users' provider secrets. Its automated tests use fixtures; a live paid-provider request still requires a user's own credentials and has not been verified here.
+
 
 ## Launchpad and mobile shell
 
@@ -109,7 +116,7 @@ The mobile and desktop shells use a deliberately restrained, iPhone-influenced *
 
 ## Planet detail inspector
 
-Clicking a planet opens a non-modal glass card anchored beside the selected person in the map. It shows the person's channel, the channel topic, and the top three members by current activity. The anchor follows the planet as the camera moves and clamps the card inside the stage; a tap on a person in the People list opens the same detail and takes mobile users back to Map. Close, Escape, or clicking empty map dismisses it. The optional AI-summary section appears only after AI is enabled. Because this prototype has no live IRC transport or provider call, it is labeled as a sample recap rather than represented as a generated live summary.
+Clicking a planet opens a non-modal glass card anchored beside the selected person in the map. It shows the person's channel, the channel topic, and the top three members by current demo activity. The anchor follows the planet as the camera moves and clamps the card inside the stage; a tap on a person in the People list opens the same detail and takes mobile users back to Map. The optional AI summary section appears only after AI is enabled. With provider credentials, the user can explicitly request a summary of the current local/demo transcript; without credentials, the card shows the labeled sample recap. Neither can summarize live IRC until transport exists.
 
 ## The Blood path
 
@@ -134,8 +141,11 @@ different claims; this checks the second one.
 
 - The transcript is a mock — there is no IRC connection yet. The galaxy is driven by a
   simulation whose shape matches what a real session would produce.
+- AI service and UI tests use deterministic fixtures. No provider key was available for a live, paid inference/image call, and CORS behavior depends on each provider's current browser policy.
+- Mobile is a responsive web prototype; there is no installable iOS/Android package or PWA service worker yet.
+- Image sharing requires the user's own registered Imgur Client ID; uploaded links are prepared in the composer but are not sent to IRC.
 - Only text rendering was proven inside Blood's own UI stack; shaders, textures and a real 3D
   scene there are still an open spike.
-- No persistence of anything but preferences; no accounts, no history on disk.
+- No accounts or IRC transcript history on disk; persistent client preferences and an optional encrypted AI-key vault are stored locally.
 - The label de-clutter is greedy, not optimal — on a dense screen a low-priority label can win
   a spot that a slightly more important one would have used better.

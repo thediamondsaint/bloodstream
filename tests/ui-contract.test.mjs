@@ -65,7 +65,7 @@ test('planet inspector shows channel topic and top users, with summaries only wh
   assert.match(html, /function syncBodyInspector\(/);
   assert.match(html, /const aiOn = cfg\.enabled/);
   assert.match(html, /Built-in demo summariser · sample transcript/);
-  assert.match(html, /provider not connected/);
+  assert.match(html, /No provider call made yet · refresh is user-triggered/);
   assert.match(html, /renderBodyInspector\(it\)/);
   assert.match(html, /setMobileScreen\("map"\)/);
   assert.match(html, /aria-label="Close planet details"/);

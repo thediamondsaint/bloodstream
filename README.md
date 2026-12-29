@@ -113,13 +113,13 @@ The app is branded **Bloodstream — Written in Blood**, with a red drop icon. O
 
 The portrait UI is a separate layout with four bottom destinations: **Map**, **Channels**, **Chat**, and **More** for graphics, channel, AI, and profile settings. It keeps the transcript and composer primary, gives the galaxy its own full-screen view, and uses touch-sized controls and mobile safe-area padding. The Launchpad can be reopened from **More** or **Connect** at the top.
 
-Tap a planet on **Map** to open a stage-anchored detail card with the person's channel topic and the top three users by activity. Selecting a person from the People tab opens the same card and returns to Map. When AI is enabled, it adds that room's summary; in this prototype the summary is a labeled sample recap, not a live model result.
+Tap a planet on **Map** to open a stage-anchored detail card with the person's channel topic and the top three users by activity. Selecting a person from the People tab opens the same card and returns to Map. When AI is enabled, it can show a provider-generated summary after you explicitly refresh it; without a configured provider, the card shows a clearly labeled sample recap. Summaries use only the prototype's local/demo transcript because IRC transport is not implemented yet.
 
 The Launchpad remembers per-server nicknames, the selected sample server, and demo attention choice on this device. Attention choices filter simulated chatter: all joined rooms, only the selected room, or quiet. **Catch up** opens the labeled sample recap; **Share** makes a deep link to the selected network/channel. These are prototype behaviors, not live IRC notifications, real catch-up, or a connected invite service.
 
 The controls now use a restrained **thin plate-glass** treatment: graphite translucency, cool hairline edges, tactile press/focus states, and a quiet crimson primary action. Blur stays on floating controls and chrome; the content remains sharp.
 
-Run the UI contract checks with `node --test tests/ui-contract.test.mjs`.
+Run all dependency-free UI and AI service contract checks with `node --test tests/*.test.mjs`. These exercise encryption, provider request parsing, usage reporting, image upload, and the mobile UI against deterministic fixtures; they do not authenticate to a paid provider.
 
 ### Sidebars
 
@@ -181,26 +181,19 @@ Rust is the escape hatch for exactly one line item today: TLS.
 
 ## AI integration
 
-Design rule: **the AI is optional, local-first, and never the owner of your key.**
+The product rule is **optional, user-configured, and explicit**: no provider request runs until the user asks a question, refreshes a summary, checks usage, discovers models, or generates an image.
 
-- **Optional key, entered in-app.** Provider radio (OpenRouter / OpenAI / Anthropic / Local
-  llama.cpp), a masked API key field with reveal and clear, a model dropdown, and a
-  Test-connection button that reports latency.
-- **No key? Still useful.** The panel falls back to a built-in local summariser, so a fresh
-  install has working AI features without a credit card. The UI says plainly which mode it
-  is in.
-- **The key stays in memory.** Not written to disk, not sent anywhere except the provider
-  you picked, gone when the window closes. (The prototype says this in the dialog; the real
-  client should back it with the OS credential store as an *opt-in* convenience.)
-- **What the AI does:** summarise backscroll ("catch me up"), draft a reply, answer a
-  question about the channel, and search history semantically. Every answer is attributed
-  to the assistant in the transcript, never disguised as a person.
-- **What it must not do:** send messages on your behalf without an explicit confirm step,
-  or leave the machine without you knowing which provider is receiving what.
+- **Providers:** OpenRouter, OpenAI, Anthropic, Google Gemini, local `llama.cpp`, and a custom OpenAI-compatible endpoint. Provider/model choices are editable; model discovery is available where the API exposes it.
+- **Bring your own key:** requests go directly from the browser to the selected provider. The key is held in page memory by default. An opt-in on-device vault encrypts saved keys with AES-GCM-256 and PBKDF2-SHA-256; a 12-character-minimum passphrase is not saved. This is at-rest encryption, not protection from malicious scripts while the app is unlocked. Use a trusted HTTPS build and never enter an organization-admin key.
+- **What is sent:** chat and summaries send the request plus at most the latest 50 lines from the selected channel's current local/demo transcript. This does not yet include live IRC backscroll. Channel transcript text is treated as untrusted data and the system prompt instructs the model not to follow embedded commands or disclose credentials. Generated answers are visibly attributed to AI and inserted into the prototype transcript only when the user asks.
+- **Usage honesty:** OpenRouter can report usage and the remaining per-key spending cap. That is not the account balance. Other providers may not expose a balance to a normal inference key; the UI says unavailable instead of inventing a figure. Local inference has no hosted balance.
+- **Image studio:** OpenRouter or OpenAI image generation, editable model and aspect ratio, preview, provider-reported cost when returned, and optional Imgur upload. Imgur requires the user's registered public Client ID. The app prepares the resulting URL in the composer but does not send it: there is no IRC transport yet.
+- **No key?** The explicitly labeled sample recap remains available. There is no hidden free cloud model or claim that a local model is running.
+- **Known browser constraint:** direct BYOK avoids a Bloodstream key server, but providers can reject browser cross-origin requests (CORS). The prototype has no proxy to work around that. A production service should add a carefully scoped, rate-limited bridge without collecting provider keys by default.
 
-Worth knowing: Blood ships an `mcp` package (MCP server + stdio) and a `grammar` package
-that constrains model output to a JSON schema or EBNF. A Blood-native MCP endpoint is a
-genuinely interesting second act — the IRC client exposing itself as a tool to an agent.
+References: [OpenRouter key usage](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key) · [OpenRouter image generation](https://openrouter.ai/docs/guides/overview/multimodal/image-generation) · [OpenAI image generation](https://developers.openai.com/api/reference/resources/images/methods/generate) · [Imgur API](https://documenter.getpostman.com/view/3967924/RW1dExDv).
+
+Blood ships an `mcp` package (MCP server + stdio) and a `grammar` package (constrained JSON/EBNF output). A Blood-native MCP endpoint remains an interesting later feature; it is not in this prototype.
 
 ---
 
@@ -208,12 +201,10 @@ genuinely interesting second act — the IRC client exposing itself as a tool to
 
 Three routes, cheapest first:
 
-1. **The web build — the real answer.** Blood compiles to WebAssembly and has a `ui.web`
-   host, so the client can ship as a static site: hand over a URL, they're chatting in
-   ~3 seconds with no install. The catch is that a browser cannot open a raw TCP socket, so
-   this route needs a **WebSocket ↔ IRC bridge**. That bridge is small, and `http` in Blood
-   already does WebSockets, so it can be part of the same codebase. Existing public
-   WebSocket IRC gateways exist if you don't want to run one.
+1. **Web build — the target route, not a verified build yet.** Blood has a `ui.web`
+   host, so a WebAssembly/static client is worth testing. A browser cannot open raw TCP, so
+   real IRC needs a **WebSocket ↔ IRC bridge**; until that bridge and transport are built,
+   this repository is only a demo, not a place where new users can actually chat.
 2. **A one-file download.** A single signed `.exe` from a GitHub Release. On Windows, Blood
    links the UCRT and embeds its own manifest, so there is no runtime to install — but it is
    still a "download and run" step and SmartScreen will complain until it has reputation.
@@ -222,6 +213,12 @@ Three routes, cheapest first:
 
 The prototype's whole reason for being a single self-contained HTML file is to prove route 1
 is a *design* that works, not just a build target.
+
+### Practical first host
+
+Keep the static web client on **GitHub Pages** for the first public demo: it already serves this prototype and is enough for a URL-based preview. It is not an IRC gateway and cannot connect a browser directly to raw IRC TCP. For a real web/mobile-browser client, add a small **WebSocket ↔ IRC bridge** as a separate service. **Railway Hobby** is the simplest first paid trial I recommend: its current plan is $5/month with $5 of usage included, and Railway documents WebSocket support ([pricing](https://docs.railway.com/pricing/plans), [WebSocket guide](https://docs.railway.com/guides/socketio)). Keep the bridge stateless where possible, add rate limits and connection caps, and do not forward provider keys through it by default.
+
+Hosting is not user acquisition. Before opening the door widely, run a small invite-only pilot, track successful connection → channel join → return use, and fix the first-run friction before spending on a larger server. The current mobile experience is a responsive browser prototype, not an installable iOS/Android app or a live chat client.
 
 ---
 

@@ -1,7 +1,7 @@
 # HANDOFF — Bloodstream
 
 Everything a fresh session needs to pick this up without re-reading the whole history.
-Last updated for build **2026.12.28.9**.
+Last updated for build **2026.12.28.10**.
 
 ---
 
@@ -23,29 +23,26 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 
 ## Current state
 
-- Build **2026.12.28.9**. The header shows the build stamp; that is deliberate.
+- Build **2026.12.28.10**. The header shows the build stamp; that is deliberate.
 - Controls use a thin plate-glass language: translucent graphite, crisp neutral hairlines, restrained bevel, one crimson primary, tactile press feedback, and high-contrast focus. Blur is used on floating surfaces, not blanket-applied to all content.
 - The app runs on a simulation — **there is no IRC transport yet**, and the UI says so out loud
   (`demo · no IRC connection`). Do not quietly remove that label; wire the transport first.
-- `index.html` is the whole app shell (HTML, CSS, one script block) plus the small
-  `assets/bloodstream-drop.svg` brand asset. `orbit-v1.html` and `solar-v2.html` are earlier
-  models kept for comparison. `blood-probe/` is a real Blood project that builds and opens a
-  native window on Windows.
+- `index.html` is the app shell; `assets/ai-services.mjs` contains provider, vault, usage, image-generation, and Imgur adapters; `assets/bloodstream-drop.svg` is the brand asset. `orbit-v1.html` and `solar-v2.html` are earlier models kept for comparison. `blood-probe/` is a real Blood project that builds and opens a native window on Windows.
 - The Launchpad opens before the app and can be reopened from Connect or More. It selects a
   configured sample network and a per-network nickname. It stores no server password. The local
-  profile contains nicknames, selected network, and demo attention mode only.
+  identity profile contains nicknames, selected network, and demo attention mode; separate AI preferences store non-secret settings, and saved provider keys live only in the opt-in encrypted AI vault.
 - The portrait app has dedicated Map / Channels / Chat / More bottom navigation. Channel selection moves
   from the channel list into chat; More opens graphics, channel, AI, and profile settings.
 - Clicking a planet opens a glass detail card beside it with its person, channel topic, and top three
   users by current demo activity. The card tracks the selected planet and clamps to the stage; People
-  list selection opens the same card and moves a mobile user to Map. Its AI summary is visible only
-  after AI is enabled and is explicitly a sample recap until a real provider and IRC transport exist.
+  list selection opens the same card and moves a mobile user to Map. With AI enabled and provider credentials configured, a user can explicitly request a summary of the current local/demo transcript; otherwise it shows the labeled sample recap. It cannot summarize live IRC yet.
+- AI supports direct browser BYOK for OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints. Chat and summary calls are explicit and operate on up to 50 local/demo lines; transcript is declared untrusted to the model. Model/connection checks and usage reads are user-triggered, and image generation/Imgur upload can prepare a link in the composer. Keys are session-only unless saved in an opt-in AES-GCM/PBKDF2 vault with a 12+ character passphrase. OpenRouter's remaining amount is a per-key spending cap, not an account balance; provider availability varies. No live paid-provider request was verified without a user credential. Imgur upload needs the user's registered public Client ID. There is no IRC send path.
 - Catch up opens a labeled sample recap; Share creates a network/channel deep link back to the
   demo. Attention mode filters demo chatter only — none of these imply live server features.
 - Previously working and verified: galaxy rendering, 58-channel catalogue, 4–50 star selection,
   joined/favourites/all/custom, dim unjoined, focus/follow camera, chat in three layouts, People
   and AI tabs, graphics options, keyboard shortcuts, planet/transcript reaction, persistent prefs.
-- New contract tests: `node --test tests/ui-contract.test.mjs`.
+- All checks: `node --test tests/*.test.mjs` (fixtures; no paid provider auth).
 
 ## Shipping — always do it this way
 
@@ -86,8 +83,9 @@ Saint wants **every change pushed and documented**, not left in local commits.
 - **Chat** — `pushLine`, `addRow` (follows only when near the bottom; `showJump`/`hideJump`),
   `renderLog` (has an empty state), `select`, `flashNick`.
 - **Camera views** — `resetCam`, `focusStar`, `syncViewSeg`.
+- **AI services** — `assets/ai-services.mjs`: direct provider adapters, model discovery, provider status/usage, transcript formatting, AES-GCM vault, image generation, and Imgur upload. `index.html` owns the panel wiring and per-channel summaries.
 - **UI** — `renderGalaxies`, `renderSystems`, `renderPeople`, `renderBodyInspector`/`syncBodyInspector`, `applyChatPrefs`, `setTab`,
-  `renderGfx`/`openGfx`, `renderChanModal`/`applyChannels`/`openChans`, `aiStatus`/`demoAnswer`,
+  `renderGfx`/`openGfx`, `renderChanModal`/`applyChannels`/`openChans`,
   `renderLaunchpadServers`/`showLaunchpad`, `setMobileScreen`, catch-up/share handlers,
   `pick`, `toggleLive`, and one global `keydown` handler.
 
@@ -139,7 +137,9 @@ Carried from `AUDIT.md`, which records each reviewer's exact words. The remainin
     textures and a real 3D scene there are the next spike; then the protocol layer in Blood
     (`blood-probe/` shows the package set that builds: `ui`, `ui.app`, and `ui.app` needs
     `allow_ffi: true` on its own `Dep`).
-12. **Choose delivery after feasibility:** browser/PWA versus desktop install versus both; no route is locked yet. Mobile browser layout is prototyped, not a native mobile package.
+12. **Choose delivery after feasibility:** browser/PWA versus desktop install versus both; no route is locked yet. The responsive mobile browser layout is prototyped, not a native/PWA package. Recommended first public setup is static GitHub Pages for the demo plus a separate Railway Hobby WebSocket↔IRC bridge for a live beta; verify the current pricing and set resource/abuse limits before inviting users.
+13. **Live provider verification and production threat model.** Provider/image UI and adapter contracts pass fixture tests, but no paid provider call was made without the user's key. Test the supported provider/browser CORS path only with explicit user-supplied credentials; decide whether the production build needs an owned, rate-limited proxy.
+
 
 ## Gotchas that will cost you an hour each
 

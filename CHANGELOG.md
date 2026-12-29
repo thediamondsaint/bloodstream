@@ -4,6 +4,17 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.28.10 — provider-backed AI and image studio
+
+- **Real optional provider adapters:** OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints; model selection is editable and discovery is supported when the provider exposes it.
+- **Key handling is explicit:** keys stay in page memory unless the user opts into an on-device AES-GCM-256/PBKDF2 encrypted vault with a 12+ character passphrase. Plaintext API keys are not written to localStorage. The settings disclose the vault's at-rest-only boundary.
+- **Provider checks and usage:** connection checks send no chat prompt. OpenRouter usage reports its per-key cap and usage without calling it account balance; unsupported provider billing lookups explain the limitation.
+- **Ask and summary use the selected room only:** the user explicitly triggers each request, with up to the latest 50 local/demo transcript lines. Channel messages are treated as untrusted content in the model instructions. There is still no live IRC transport.
+- **Image studio:** generate through OpenRouter or OpenAI, choose a model and aspect ratio, inspect provider-reported cost when available, upload via the user's Imgur Client ID, and deliberately prepare the URL in the composer. No IRC message is sent.
+- **Fixed transcript formatting:** provider requests now receive real newline-separated channel context, and prepared Imgur links are inserted on a real new line instead of a literal backslash-n sequence.
+- **Verified:** `node --test tests/*.test.mjs` and real-browser mobile/desktop layout and interaction checks. Provider traffic in browser checks was stubbed; no paid provider call was made without a user key.
+- **Hosting recommendation:** keep the static preview on GitHub Pages; trial a separate Railway Hobby WebSocket↔IRC bridge for the first live beta. This is a recommendation, not a product delivery lock.
+
 ## 2026.12.28.9 — planet detail inspector
 
 - **Tap or click a planet for its context.** A stage-anchored glass card identifies the person, shows their channel topic, and ranks the top three users by current demo activity.
