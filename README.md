@@ -4,8 +4,9 @@ Bloodstream is a spatial IRC client with a Windows-native Tauri shell, a Rust/To
 over verified TLS, and optional, user-triggered AI tools. Live TwistedNet joins and a server-echoed
 test message in `#dev` have been verified. The NSIS installer has been built, installed per-user,
 and launched; an explicitly labeled [unsigned preview is available](https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1).
-Real network-drop reconnect and live provider inference remain unverified. The public GitHub Pages
-build remains an honest browser demo because browsers cannot open raw IRC TCP sockets.
+Local Qwen3.5-0.8B inference was also verified through the installed app; hosted-provider inference
+and real network-drop reconnect remain unverified. The public GitHub Pages build remains an honest
+browser demo because browsers cannot open raw IRC TCP sockets.
 
 The repo also retains the earlier interactive prototype and Blood-language feasibility probe as
 design history. The current native client is **not** implemented in Blood.
@@ -117,7 +118,7 @@ The app is branded **Bloodstream — Written in Blood**, with a red drop icon. I
 
 The portrait UI is a separate layout with four bottom destinations: **Map**, **Channels**, **Chat**, and **More** for graphics, channel, AI, and profile settings. It keeps the transcript and composer primary, gives the galaxy its own full-screen view, and uses touch-sized controls and mobile safe-area padding. The Launchpad can be reopened from **More** or **Connect** at the top.
 
-Tap a planet on **Map** to open a stage-anchored detail card with the person's channel topic and the top three users by activity. Selecting a person from the People tab opens the same card and returns to Map. In the native app, explicit AI summary/ask actions can use the selected live room's bounded transcript when a provider is configured; otherwise the sample recap is labeled. No provider inference was made during the current acceptance pass.
+Tap a planet on **Map** to open a stage-anchored detail card with the person's channel topic and the top three users by activity. Selecting a person from the People tab opens the same card and returns to Map. In the native app, explicit AI summary/ask actions can use the selected live room's bounded transcript when a provider is configured; otherwise the sample recap is labeled. Local inference was verified with an empty live `#dev` transcript; transcript carry-through with actual live lines remains unverified. No hosted provider inference was made.
 
 The device profile remembers per-server nicknames, selected network, first channel, and an explicit auto-reconnect preference; server passwords are never saved. Automatic reconnect uses capped backoff and rejoins known channels, but is disabled when a password would need to be replayed. `/join`, `/part`, and `/msg` are user-triggered IRC commands. AI does not auto-send messages. Browser demo attention choices, catch-up, and share links remain local prototype behavior, not live IRC notifications or a connected invite service.
 
@@ -176,7 +177,7 @@ the 3D view is for *presence*, the transcript is for *content*.
 | Windows shell | Tauri 2 + WebView2, `desktop/src-tauri/` | Native window boots and loads the existing interface. |
 | IRC transport | Rust, Tokio, `native-tls` | Verified TLS, NICK/USER registration, PING/PONG, JOIN/PART, PRIVMSG/NOTICE, TOPIC, NAMES, numeric errors, and explicit disconnect. |
 | Client commands | JavaScript UI → typed Tauri commands | `/join`, `/part`, and `/msg`; ordinary composer sends only to the selected joined room or direct-message target. |
-| AI | `assets/ai-services.mjs` provider adapters | User-triggered provider calls only; deterministic contract tests pass, but live authentication/inference has not been exercised here. |
+| AI | `assets/ai-services.mjs` provider adapters | User-triggered only; local Qwen3.5-0.8B inference passed in the installed app. Hosted provider auth/inference and transcript context with actual live messages remain unverified. |
 | Reconnect | UI-controlled, in-memory session | Opt-in capped backoff and rejoin; reconnect is blocked if a server password would have to be saved. A real network-drop recovery test is still pending. |
 | Distribution | Tauri NSIS target | Built and installed/launched per-user; the installer is unsigned and published as a preview. |
 
@@ -194,7 +195,7 @@ The product rule is **optional, user-configured, and explicit**: no provider req
 - **What is sent:** chat and summaries send the request plus at most the latest 50 lines from the selected channel's current transcript (live IRC in the native app; local/demo in a browser). Channel text is untrusted input and the system prompt instructs the model not to follow embedded commands or disclose credentials. Generated answers are visibly attributed to AI and inserted only after the user explicitly asks.
 - **Usage honesty:** OpenRouter can report usage and the remaining per-key spending cap. That is not the account balance. Other providers may not expose a balance to a normal inference key; the UI says unavailable instead of inventing a figure. Local inference has no hosted balance.
 - **Image studio:** OpenRouter or OpenAI image generation, editable model and aspect ratio, preview, provider-reported cost when returned, and optional Imgur upload. Imgur requires the user's registered public Client ID. The app prepares the resulting URL in the composer; sending it to IRC is a separate user action.
-- **No key?** The explicitly labeled sample recap remains available. There is no hidden free cloud model or claim that a local model is running. During the current Windows acceptance pass, no provider key was configured and the local model endpoints were offline, so live inference remains unverified.
+- **No key?** The explicitly labeled sample recap remains available. There is no hidden free cloud model. A local Qwen3.5-0.8B `llama.cpp` endpoint was started on loopback and an explicit assistant request from the installed `#dev` view returned a real `qwen0.8b` response without a key. Hosted provider authentication/inference remains unverified; local inference requires the model server to be running.
 - **Known browser constraint:** direct BYOK avoids a Bloodstream key server, but providers can reject browser cross-origin requests (CORS). The prototype has no proxy to work around that. A production service should add a carefully scoped, rate-limited bridge without collecting provider keys by default.
 
 References: [OpenRouter key usage](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-api-key) · [OpenRouter image generation](https://openrouter.ai/docs/guides/overview/multimodal/image-generation) · [OpenAI image generation](https://developers.openai.com/api/reference/resources/images/methods/generate) · [Imgur API](https://documenter.getpostman.com/view/3967924/RW1dExDv).

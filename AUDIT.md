@@ -21,16 +21,16 @@ IRC transport added later. Their original triage remains at the end as historica
   `#twisted` and `#dev`; one clearly labeled test PRIVMSG in `#dev` appeared as the app's own
   server echo.
 - Automated checks at this checkpoint: 48 Node tests, 11 Rust tests, `cargo fmt --check`, and
-  Clippy with warnings denied. Provider tests are fixture-based; no authorized live AI inference
-  was available or attempted.
+  Clippy with warnings denied. A local Qwen3.5-0.8B inference was also verified in the installed
+  app with no provider key; hosted-provider inference was not authorized or attempted.
 - The IRC implementation currently supports registration, PING/PONG, messages/notices, JOIN/PART,
   TOPIC, NAMES, common numeric errors, `/join`, `/part`, `/msg`, and opt-in reconnect. It does not
   claim full IRCv3/CAP/SASL or tested recovery from an actual network drop.
 - The NSIS installer was built, installed per-user, and launched at build `2026.12.29.1`; the
   unsigned preview is published at https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1.
-  End-to-end reconnect, live AI provider authentication, broader network compatibility, installer
-  signing, and accessibility review remain open. This status is implementation evidence, not a new
-  independent third-party audit.
+  End-to-end reconnect, hosted-provider authentication, actual-message transcript-context testing,
+  broader network compatibility, installer signing, and accessibility review remain open. This
+  status is implementation evidence, not a new independent third-party audit.
 
 ---
 
