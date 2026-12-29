@@ -46,6 +46,7 @@ Rust becomes the fallback for a single component at worst, not the default.
 
 | Path | What it is |
 |---|---|
+| [`HANDOFF.md`](HANDOFF.md) | **Start here to continue the work** — state, architecture, open roadmap, gotchas. |
 | [`index.html`](index.html) | **OrbChat** — the galaxy build. Self-contained, no dependencies. |
 | [`solar-v2.html`](solar-v2.html) | The solar-system build (sun = network, worlds = channels, moons = people). |
 | [`orbit-v1.html`](orbit-v1.html) | The first flat-orbit version (one core = one channel). |

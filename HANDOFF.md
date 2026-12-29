@@ -1,0 +1,183 @@
+# HANDOFF — OrbChat
+
+Everything a fresh session needs to pick this up without re-reading the whole history.
+Last updated for build **2026.12.28.6**.
+
+---
+
+## What this is
+
+**OrbChat** — a concept and prototype for a 3D IRC client where a **server is a galaxy**, each
+**channel is a star**, the **planets orbiting a star are the people in that channel**, and every
+body's **size is its activity**. A planet flares and throws an expanding ring ripple when its
+person speaks, and the same event appends the line to the transcript.
+
+It is a design reference for a client to be written in **[Blood](https://blood-lang.org)** (the
+language Saint installed on this machine). The prototype itself is one self-contained HTML file.
+
+| | |
+|---|---|
+| **Live** | https://thediamondsaint.github.io/bloodstream/ |
+| **Repo** | https://github.com/thediamondsaint/bloodstream (public, `main`, Pages from root) |
+| **Local** | `C:\Users\lord_\Documents\bloodstream\` |
+| **Vault note** | `Projects/Bloodstream.md` in the Obsidian vault |
+
+**Read in this order before changing anything:** `README.md` → `AUDIT.md` (three independent
+reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) → `CHANGELOG.md`.
+
+## Current state
+
+- Build **2026.12.28.6**, live and verified. The header shows the build stamp; that is deliberate.
+- The app runs on a simulation — **there is no IRC transport yet**, and the UI says so out loud
+  (`demo · no IRC connection`). Do not quietly remove that label; wire the transport first.
+- `index.html` is the whole app (~1,900 lines: HTML, CSS, one script block). `orbit-v1.html` and
+  `solar-v2.html` are earlier models kept for comparison. `blood-probe/` is a real Blood project
+  that builds and opens a native window on Windows.
+- Working and verified this session: galaxy rendering, 58-channel catalogue, 4–50 star selection,
+  joined/favourites/all/custom, dim unjoined, focus/follow camera, chat in three layouts, People
+  and AI tabs, graphics options, keyboard shortcuts, planet/transcript reaction, persistent prefs.
+
+## Shipping — always do it this way
+
+```powershell
+# 1. bump const BUILD in index.html
+# 2. add a matching section to CHANGELOG.md
+powershell -NoProfile -File tools/ship.ps1 -Message "what changed"
+```
+
+`tools/ship.ps1` **refuses to push when CHANGELOG.md has no entry for the current build stamp**,
+then pushes, compares `git rev-parse HEAD` against `git ls-remote origin refs/heads/main`, waits
+for the Pages build, and greps the live page for the build string. Success prints
+`shipped <build> - code, docs and the live site agree`. Docs-only changes can ship without a new
+build stamp.
+
+Saint wants **every change pushed and documented**, not left in local commits.
+
+## Architecture map (`index.html`, in file order)
+
+- **Themes** — `THEMES` (6 palettes) + `applyTheme()` writing CSS vars.
+- **Data** — `NETWORKS` (TwitchNet/Libera), `CHANNELS` (the 8 authored rooms with real history),
+  `HISTORY`, `AMBIENT`, `SUMMARIES`, `ACTIONS`, `MODELS`, `HUE`, `CH_HUE`.
+- **Prefs** — `DEFAULTS`/`gfx` (`orbchat.gfx`), `chatPrefs` (`orbchat.chat`),
+  `chanPrefs` (`orbchat.channels`), all through `savePrefs()`.
+- **State** — `hash`, `memberCurve`/`memberNorm`, `chanCurve`/`chanNorm`, `NICK_POOL`, `EXTRA`,
+  `makeRoster`, `allChannels`, `shownChannels`, `buildGalaxy`, `placeStars`, `makePopulation`,
+  `docs`.
+- **Camera** — `cam`/`goal` objects, eased in `advance()`; `project()` does yaw/pitch + perspective
+  with `CAM_D = 34`.
+- **Painting** — `paint()` orchestrates; `renderRings` (orbits, ripples, trails), `drawStar`,
+  `drawPlanet`, `flarePath` (tapered spikes), collision-checked `label()` at the end, then a
+  vignette. `bodyKey(it)` gives every body a stable identity.
+- **Loop** — `advance(dt, doPaint)` moves the world; `step(ts)` on rAF paints; a 400ms
+  `setInterval` drives `advance(dt,false)` when rAF has stalled.
+- **Simulation** — `simulate(dt)` picks a star then a planet weighted by activity and calls
+  `speak(star, pl)`. **Only joined rooms are eligible.**
+- **Chat** — `pushLine`, `addRow` (follows only when near the bottom; `showJump`/`hideJump`),
+  `renderLog` (has an empty state), `select`, `flashNick`.
+- **Camera views** — `resetCam`, `focusStar`, `syncViewSeg`.
+- **UI** — `renderGalaxies`, `renderSystems`, `renderPeople`, `applyChatPrefs`, `setTab`,
+  `renderGfx`/`openGfx`, `renderChanModal`/`applyChannels`/`openChans`, `aiStatus`/`demoAnswer`,
+  `pick`, `toggleLive`, and one global `keydown` handler.
+
+## The rules that keep it honest
+
+1. **One event, two views.** A message is never animated by a separate timer. `speak()` sets the
+   flare/ripple and appends the line; the renderer only reads those fields.
+2. **Size is activity, or it is a lie.** Channels and people use separate compressive curves
+   (`chanCurve`, `memberCurve`) because a channel's activity is the sum of its members. Do not
+   collapse them back into one scale — that is the bug the first audit found.
+3. **Only joined rooms make noise.** Unjoined stars are frozen scenery. Do not make them chat.
+4. **Looking at somebody is not them talking.** Selection sets a steady bracket; only `speak()`
+   animates speech.
+5. **Channels are stars, people are planets.** Keep the vocabulary consistent — the user has
+   slipped into "planets" for channels before; confirm rather than rename.
+
+## Open work, in priority order
+
+Carried from `AUDIT.md`, which records each reviewer's exact words. None of these are started.
+
+1. **A real transport.** Everything else is ordering. Wire an IRC session (the Blood bot in
+   `C:\Users\lord_\Documents\bloodbot` already does plaintext 6667 against TwistedNet), feed
+   incoming and sent lines through one event path into `speak`-equivalent state, and remove the
+   `demo · no IRC connection` label.
+2. **Ravi's multiplayer set** — the answer to "why is this not a screensaver":
+   - **Dock**: pin your planet to a channel with a rim other clients can see; the star shows a
+     docked count at galaxy zoom. Needs per-session user id, docked channel, heartbeat, expiry.
+   - **Meet Here**: invite a person to a star or a line; they get a dashed route and Accept; on
+     accept both cameras fly there and the line pins in both transcripts.
+   - **Reply Arc**: a thin arc between two planets for an actual reply, clickable to show both
+     lines. Track message/reply/author ids.
+3. **Signal Relay** (the game) — 3–6 players, 90 seconds, three channels. A comet laps the source
+   star; inside a marked arc both stars show a 5-second gate; the source presses Transmit and the
+   destination presses Catch. A hit streaks the signal to the next star. Server owns route, clock,
+   dock eligibility and one handoff per gate.
+4. **Event-timestamped speech.** `speak()` should stamp the time and the draw functions derive
+   their envelope from it, so the beat does not change with frame rate. Today `advance()` and the
+   draw functions both age it.
+5. **A rear/front split of the orbit rings**, so an orbit passes behind its star instead of over
+   it.
+6. **Real reduced motion** — static effects and instant camera moves, not slower motion.
+7. **A denser spiral** — a ridge and a dark lane per arm. The disc is a scatter today.
+8. **Canvas accessibility** — `#sky` has no keyboard or screen-reader interface, `#tabs` exposes
+   no selected state, dialogs do not manage or return focus, `#log` has no announcement semantics.
+9. **Stop rebuilding the rails.** `renderSystems()` and `renderPeople()` replace their buttons
+   every half second, which steals focus and resets hover. Update in place.
+10. **Reuse geometry in `renderRings`** — 55 projections per ring is the frame's biggest cost.
+11. **The Blood build.** Only text rendering is proven inside Blood's own UI stack. Shaders,
+    textures and a real 3D scene there are the next spike; then the protocol layer in Blood
+    (`blood-probe/` shows the package set that builds: `ui`, `ui.app`, and `ui.app` needs
+    `allow_ffi: true` on its own `Dep`).
+
+## Gotchas that will cost you an hour each
+
+- **A paint helper must never call `requestAnimationFrame`.** Two self-scheduling chains multiply
+  every frame. One scheduler, in `step()`.
+- **`requestAnimationFrame` does not run in a hidden tab.** Any headless check has to remember
+  this, and the 400ms fallback in `advance` exists because a chat client must keep receiving while
+  backgrounded.
+- **`paint()` rebuilds the hit objects every frame**, so `it === hover` is always false after one
+  repaint. Compare `bodyKey(it)`.
+- **`arc()` with a negative radius throws `IndexSizeError`** and silently kills the frame chain.
+  Clamp every computed radius and keep the perspective divisor clear of the depth range.
+- **PowerShell 5.1 reads a `.ps1` as ANSI without a UTF-8 BOM.** One em dash in a string corrupts
+  the parse and the errors point at unrelated lines. Keep `tools/ship.ps1` ASCII-only.
+- **With `$ErrorActionPreference = "Stop"`, a native command writing to stderr throws** — git push
+  does. Relax the preference around native calls and read `$LASTEXITCODE`.
+
+## How to verify without a visible browser
+
+The harness browser's tab is hidden, so rAF does not run; use the fallback driver and probe state
+directly. These are the checks actually used here.
+
+```js
+// painted anything at all?
+(() => { const c=document.querySelector('#sky'), g=c.getContext('2d');
+  const d=g.getImageData(0,0,c.width,c.height).data; let n=0;
+  for(let i=3;i<d.length;i+=4){ if(d[i]>8) n++; } return n; })()      // expect hundreds of thousands
+
+// is the sim alive?  (#hudLive should cycle through real nicks)
+document.querySelector('#hudLive').textContent
+
+// is anything reachable by hover?  sweep the stage and count distinct tooltips
+(() => { const sky=document.querySelector('#sky'), r=sky.getBoundingClientRect(),
+  tip=document.querySelector('#tip'); const seen=new Set();
+  for(let y=0;y<r.height;y+=26){ for(let x=0;x<r.width;x+=26){
+    sky.dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+x,clientY:r.top+y,bubbles:true}));
+    if(tip.style.display==='block') seen.add(tip.textContent.trim()); } }
+  return seen.size; })()
+```
+
+Also always check `window.__err` — the page traps runtime errors into `document.title` and
+`window.__err` on purpose, so a silent failure is impossible.
+
+**Emulate a desktop viewport first** (`Emulation.setDeviceMetricsOverride`, 1600x900) or you will
+be judging a 156px-wide stage. Check `document.documentElement.scrollWidth <= clientWidth` too.
+
+## Conventions
+
+- Terminology: **galaxy = server, star = channel, planet = person, ring = orbit.**
+- The whole app is one file on purpose — it is the download-one-file and Pages story. Do not split
+  it into a build step.
+- Comment the *why* at any non-obvious decision; this file is the spec for the Blood rewrite.
+- Saint wants each change pushed to GitHub and documented in the same pass, and wants the
+  substance of the work told to him in chat, not just logged.
