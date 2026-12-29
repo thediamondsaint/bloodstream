@@ -118,6 +118,39 @@
   .tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(12,10,15,.96);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;font-family:var(--mono);display:none;z-index:6;white-space:nowrap}
   .tip b{color:var(--accent-soft)}
   .tip .sm{color:var(--dim)}
+  .body-inspector{
+    position:absolute;z-index:8;width:min(292px,calc(100% - 20px));max-height:calc(100% - 24px);overflow-y:auto;
+    padding:13px 14px 14px;border:1px solid var(--glass-edge-strong);border-radius:12px;
+    background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),rgba(14,12,18,.88);
+    box-shadow:inset 0 1px 0 var(--glass-lip),0 18px 48px rgba(0,0,0,.52);
+    backdrop-filter:blur(18px) saturate(145%);pointer-events:auto;
+  }
+  .body-inspector[hidden]{display:none}
+  .inspector-head{display:flex;align-items:flex-start;gap:10px}
+  .inspector-planet{width:11px;height:11px;margin-top:5px;border-radius:50%;flex:none;box-shadow:0 0 12px currentColor}
+  .inspector-main{flex:1;min-width:0}
+  .inspector-kicker{color:var(--accent-soft);font:600 9px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+  .inspector-title{margin-top:2px;font-size:16px;font-weight:650;overflow-wrap:anywhere}
+  .inspector-channel{color:var(--muted);font:10.5px var(--mono)}
+  .inspector-close{width:36px;height:36px;flex:none;border:1px solid var(--glass-edge);border-radius:7px;color:var(--muted);font-size:18px;line-height:1}
+  .inspector-close:hover{color:var(--ink);border-color:var(--glass-edge-strong);background:var(--glass-hover)}
+  .inspector-section{margin-top:13px;padding-top:10px;border-top:1px solid var(--glass-edge)}
+  .inspector-section h3{margin-bottom:6px;color:var(--dim);font:600 9px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+  .inspector-topic{color:#d6ced9;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  .inspector-users{display:grid;gap:6px;list-style:none}
+  .inspector-users li{display:grid;grid-template-columns:9px minmax(0,1fr) minmax(36px,1fr) 24px;align-items:center;gap:7px;min-height:18px}
+  .inspector-user-dot{width:7px;height:7px;border-radius:50%}
+  .inspector-user-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+  .inspector-user-meter{height:3px;border-radius:2px;background:#28232c;overflow:hidden}
+  .inspector-user-meter i{display:block;height:100%;border-radius:2px;background:var(--accent-soft)}
+  .inspector-user-value{color:var(--dim);font:9px var(--mono);text-align:right}
+  .inspector-summary{display:grid;gap:5px;padding-left:15px;color:#d6ced9;font-size:11.5px;line-height:1.45}
+  .inspector-summary li::marker{color:var(--accent-soft)}
+  .inspector-ai-meta{margin-top:7px;color:var(--dim);font:9px var(--mono);line-height:1.4}
+  .inspector-ai-off{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--glass-edge);color:var(--dim);font-size:10.5px}
+  .inspector-ai-off[hidden]{display:none}
+  .inspector-ai-off button{padding:5px 8px;border:1px solid var(--glass-edge);border-radius:7px;color:var(--accent-soft);font-size:10px;white-space:nowrap}
+  .inspector-ai-off button:hover{border-color:var(--glass-edge-strong);background:var(--glass-hover)}
   .toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(12,10,15,.96);border:1px solid var(--line);border-radius:9px;padding:8px 13px;font-size:11.5px;font-family:var(--mono);color:var(--muted);display:none;z-index:7}
   .toast.on{display:block}
 
@@ -352,6 +385,7 @@
     .zbtn{height:42px;min-width:42px}
     .side{height:100%;overflow:hidden}
     .tabs button{min-height:44px}
+    .inspector-close{width:40px;height:40px}
     .talkhead{min-height:48px;padding:7px 10px}
     .talkhead .topic{font-size:10px}
     .talk-actions{gap:5px}
@@ -541,6 +575,34 @@
         </div>
       </div>
       <div class="tip" id="tip"></div>
+      <aside class="body-inspector" id="bodyInspector" role="region" aria-label="Selected planet details" hidden>
+        <div class="inspector-head">
+          <span class="inspector-planet" id="inspectorPlanet" aria-hidden="true"></span>
+          <div class="inspector-main">
+            <div class="inspector-kicker">Person in channel</div>
+            <h2 class="inspector-title" id="inspectorNick"></h2>
+            <div class="inspector-channel" id="inspectorChannel"></div>
+          </div>
+          <button class="inspector-close" id="inspectorClose" type="button" aria-label="Close planet details">×</button>
+        </div>
+        <section class="inspector-section">
+          <h3>Channel topic</h3>
+          <p class="inspector-topic" id="inspectorTopic"></p>
+        </section>
+        <section class="inspector-section">
+          <h3>Top users · activity</h3>
+          <ol class="inspector-users" id="inspectorUsers" aria-label="Top users by activity"></ol>
+        </section>
+        <section class="inspector-section" id="inspectorAi" hidden>
+          <h3>AI summary</h3>
+          <ul class="inspector-summary" id="inspectorSummary"></ul>
+          <p class="inspector-ai-meta" id="inspectorAiMeta"></p>
+        </section>
+        <div class="inspector-ai-off" id="inspectorAiOff">
+          <span>AI summary is off</span>
+          <button id="inspectorEnableAi" type="button">Enable AI</button>
+        </div>
+      </aside>
       <div class="toast" id="toast"></div>
     </main>
 
@@ -786,7 +848,7 @@
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
   // Bump this on every ship. tools/ship.ps1 pushes, waits for Pages, then greps the live
   // page for this exact string, so a deploy is never assumed — it is verified.
-  const BUILD = "2026.12.28.8";
+  const BUILD = "2026.12.28.9";
 
   /* ============================== themes ============================== */
   const THEMES = {
@@ -1202,10 +1264,86 @@
   }
 
   /* ============================== painting ============================== */
-  let hit = [], t0 = 0, hoverKey = "", selectedKey = "", hoverNow = null;
+  let hit = [], t0 = 0, hoverKey = "", selectedKey = "", inspectedKey = "", hoverNow = null;
   // Stable identity for a body. The hit list is rebuilt every frame, so comparing object
   // references for hover or selection silently stops matching after a repaint — compare keys.
   const bodyKey = it => it.kind === "star" ? "s:" + it.s.ch.key : "p:" + it.s.ch.key + ":" + it.pl.nick;
+  let inspectorUpdatedAt = 0;
+  function positionBodyInspector(x,y){
+    const panel = $("#bodyInspector");
+    if (panel.hidden) return;
+    const pad = 12, gap = 14, pw = panel.offsetWidth, ph = panel.offsetHeight;
+    const rightSpace = W - x - pad, leftSpace = x - pad;
+    let left, top;
+    if (Math.max(rightSpace,leftSpace) >= pw + gap){
+      left = rightSpace >= leftSpace ? x + gap : x - pw - gap;
+      top = clamp(y - ph * 0.36, pad, Math.max(pad, H - ph - pad));
+    } else {
+      left = clamp(x - pw/2, pad, Math.max(pad, W - pw - pad));
+      const below = y + gap, above = y - ph - gap;
+      top = below + ph <= H - pad ? below : above >= pad ? above
+        : clamp(y - ph/2, pad, Math.max(pad, H - ph - pad));
+    }
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+  }
+  function updateBodyInspector(it){
+    const ch = it.s.ch;
+    $("#inspectorPlanet").style.background = `hsl(${it.pl.hue} 82% 66%)`;
+    $("#inspectorNick").textContent = it.pl.nick;
+    $("#inspectorChannel").textContent = ch.key;
+    $("#inspectorTopic").textContent = ch.topic || "No topic has been set.";
+    const topUsers = [...it.s.planets].sort((a,b) => b.act - a.act).slice(0,3);
+    $("#inspectorUsers").replaceChildren(...topUsers.map(user => {
+      const row = document.createElement("li");
+      const dot = document.createElement("span"); dot.className = "inspector-user-dot";
+      dot.style.background = `hsl(${user.hue} 82% 65%)`; dot.setAttribute("aria-hidden","true");
+      const name = document.createElement("span"); name.className = "inspector-user-name";
+      name.textContent = user.nick + (user.you && user.nick.toLowerCase() !== "you" ? " · you" : "");
+      const meter = document.createElement("span"); meter.className = "inspector-user-meter";
+      meter.setAttribute("aria-hidden","true");
+      const fill = document.createElement("i"); fill.style.width = `${Math.round(memberNorm(user.act) * 100)}%`;
+      meter.append(fill);
+      const value = document.createElement("span"); value.className = "inspector-user-value";
+      value.textContent = String(Math.round(user.act));
+      value.setAttribute("aria-label", `activity ${value.textContent}`);
+      row.append(dot,name,meter,value);
+      return row;
+    }));
+    const aiOn = cfg.enabled;
+    $("#inspectorAi").hidden = !aiOn;
+    $("#inspectorAiOff").hidden = aiOn;
+    if (aiOn){
+      const summaries = SUMMARIES[ch.key] || ["No sample recap is available for this room yet."];
+      $("#inspectorSummary").replaceChildren(...summaries.map(text => {
+        const item = document.createElement("li"); item.textContent = text; return item;
+      }));
+      $("#inspectorAiMeta").textContent = hasKey()
+        ? `Demo recap · ${cfg.provider} provider not connected`
+        : "Built-in demo summariser · sample transcript";
+    }
+    inspectorUpdatedAt = performance.now();
+  }
+  function renderBodyInspector(it){
+    if (!it || it.kind !== "planet") return;
+    inspectedKey = selectedKey = bodyKey(it);
+    const panel = $("#bodyInspector");
+    panel.setAttribute("aria-label", `${it.pl.nick} in ${it.s.ch.key}`);
+    panel.hidden = false;
+    updateBodyInspector(it);
+    positionBodyInspector(it.x,it.y);
+  }
+  function syncBodyInspector(items){
+    if (!inspectedKey || $("#bodyInspector").hidden) return;
+    const it = items.find(item => bodyKey(item) === inspectedKey);
+    if (!it) return;
+    if (performance.now() - inspectorUpdatedAt > 1200) updateBodyInspector(it);
+    positionBodyInspector(it.x,it.y);
+  }
+  function closeBodyInspector(){
+    inspectedKey = "";
+    $("#bodyInspector").hidden = true;
+  }
   const ctx = () => $("#sky").getContext("2d");
 
   function simOfPlanet(s, pl){
@@ -1309,6 +1447,7 @@
     }
     items.sort((a,b) => a.z - b.z);
     hoverNow = hoverKey ? (items.find(it => bodyKey(it) === hoverKey) || null) : null;
+    syncBodyInspector(items);
 
     hit = [];
     const labels = [];
@@ -1771,6 +1910,10 @@
         if (s.ch !== current) select(s.ch);
         selectedKey = "p:" + s.ch.key + ":" + p.nick;
         if (focus !== s) focusStar(s, false);
+        if (matchMedia("(max-width:760px)").matches) setMobileScreen("map");
+        const it = hit.find(item => item.kind === "planet" && item.s === s && item.pl === p) ||
+          { kind:"planet", s, pl:p, x:W/2, y:H/2 };
+        renderBodyInspector(it);
         flashNick(p.nick);
       };
       return b;
@@ -2042,12 +2185,15 @@
     $("#testOut").textContent = hasKey() ? "key present — run a test" : "no key entered — the panel uses the built-in demo summariser";
   }
   $("#openSettings").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
+  $("#inspectorClose").onclick = closeBodyInspector;
+  $("#inspectorEnableAi").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
   $("#closeModal").onclick = $("#cancelBtn").onclick = () => $("#scrim").classList.remove("show");
   $("#scrim").addEventListener("click", e => { if (e.target === $("#scrim")) $("#scrim").classList.remove("show"); });
   addEventListener("keydown", e => {
     if (e.key === "Escape"){
       $("#scrim").classList.remove("show"); $("#gfxScrim").classList.remove("show");
       $("#chanScrim").classList.remove("show");
+      closeBodyInspector();
       return;
     }
     const tag = (e.target && e.target.tagName) || "";
@@ -2103,6 +2249,8 @@
     $("#scrim").classList.remove("show");
     aiStatus();
     setTab("ai");
+    const inspected = hit.find(it => bodyKey(it) === inspectedKey);
+    if (inspected) renderBodyInspector(inspected);
     addSystem(hasKey()
       ? `AI assistant enabled — ${cfg.provider} · ${cfg.model}. The key stays in memory for this session only.`
       : "AI assistant enabled — running the built-in demo summariser. Add a key in AI settings for real answers.");
@@ -2205,14 +2353,18 @@
     try { sky.releasePointerCapture(e.pointerId); } catch(_){}
     const r = sky.getBoundingClientRect();
     const it = pick(e.clientX - r.left, e.clientY - r.top);
-    if (!it || moved > 6) return;
+    tip.style.display = "none";
+    if (moved > 6) return;
+    if (!it){ closeBodyInspector(); return; }
     if (it.kind === "star"){
+      closeBodyInspector();
       if (it.s.ch === current) focusStar(it.s, true);
       else { select(it.s.ch); focusStar(it.s, true); }
     } else {
       // clicking a person selects them: resolve their channel, then mark them. No fake speech.
       if (it.s.ch !== current) select(it.s.ch);
       selectedKey = bodyKey(it);
+      renderBodyInspector(it);
       flashNick(it.pl.nick);
     }
   });

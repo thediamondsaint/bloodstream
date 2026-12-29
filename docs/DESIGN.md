@@ -107,6 +107,10 @@ At 760px and below, the client uses one mobile screen at a time: **Map**, **Chan
 
 The mobile and desktop shells use a deliberately restrained, iPhone-influenced **thin plate-glass** language without copying a platform UI: translucent graphite, cool hairline borders, a subtle top bevel, short low-opacity elevation, and compact 7–10px radii instead of pill-shaped buttons everywhere. Neutral actions stay glassy; the one primary action uses a darker, precise crimson. Press states move a fraction downward, keyboard focus gets a clear ring, and reduced-motion users do not get button transitions. Blur is limited to genuinely floating layers—top/bottom chrome, grouped controls, and the Launchpad frame—so the transcript and form content remain sharp and legible.
 
+## Planet detail inspector
+
+Clicking a planet opens a non-modal glass card anchored beside the selected person in the map. It shows the person's channel, the channel topic, and the top three members by current activity. The anchor follows the planet as the camera moves and clamps the card inside the stage; a tap on a person in the People list opens the same detail and takes mobile users back to Map. Close, Escape, or clicking empty map dismisses it. The optional AI-summary section appears only after AI is enabled. Because this prototype has no live IRC transport or provider call, it is labeled as a sample recap rather than represented as a generated live summary.
+
 ## The Blood path
 
 Blood 0.0.26 builds and opens a native D3D12 window on this machine (`blood-probe/`), so the

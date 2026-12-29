@@ -54,3 +54,19 @@ test('mobile settings button styling is scoped to the settings panel', () => {
   assert.match(styles, /#mobileMore button/);
   assert.doesNotMatch(styles, /\.mobile-more button/);
 });
+
+test('planet inspector shows channel topic and top users, with summaries only when AI is enabled', () => {
+  assert.match(html, /id="bodyInspector"/);
+  assert.match(html, /id="inspectorTopic"/);
+  assert.match(html, /id="inspectorUsers"/);
+  assert.match(html, /id="inspectorSummary"/);
+  assert.match(html, /function renderBodyInspector\(/);
+  assert.match(html, /function positionBodyInspector\(/);
+  assert.match(html, /function syncBodyInspector\(/);
+  assert.match(html, /const aiOn = cfg\.enabled/);
+  assert.match(html, /Built-in demo summariser · sample transcript/);
+  assert.match(html, /provider not connected/);
+  assert.match(html, /renderBodyInspector\(it\)/);
+  assert.match(html, /setMobileScreen\("map"\)/);
+  assert.match(html, /aria-label="Close planet details"/);
+});

@@ -79,7 +79,7 @@ and — if you are reading that channel — the line lands in the transcript at 
 If you are not reading it, the star takes an unread pip instead. One event, two views.
 
 Navigate it: **click a star** to fly in and read that channel, **click a planet** to flash
-that person's lines, **drag** to orbit the camera, **scroll** to zoom (0.35× to 9×),
+that person's lines and open their detail card, **drag** to orbit the camera, **scroll** to zoom (0.35× to 9×),
 **Galaxy / Focus / Follow** in the top bar switches the camera behaviour, and the bottom-right
 buttons step the zoom or return you to the whole galaxy.
 
@@ -112,6 +112,8 @@ focus.
 The app is branded **Bloodstream — Written in Blood**, with a red drop icon. On startup the **Launchpad** asks for a configured sample server and a nickname. There is no proprietary Bloodstream login: server identities are per-network. In this preview, connecting only enters the simulation; it sends no IRC commands and does not collect server passwords.
 
 The portrait UI is a separate layout with four bottom destinations: **Map**, **Channels**, **Chat**, and **More** for graphics, channel, AI, and profile settings. It keeps the transcript and composer primary, gives the galaxy its own full-screen view, and uses touch-sized controls and mobile safe-area padding. The Launchpad can be reopened from **More** or **Connect** at the top.
+
+Tap a planet on **Map** to open a stage-anchored detail card with the person's channel topic and the top three users by activity. Selecting a person from the People tab opens the same card and returns to Map. When AI is enabled, it adds that room's summary; in this prototype the summary is a labeled sample recap, not a live model result.
 
 The Launchpad remembers per-server nicknames, the selected sample server, and demo attention choice on this device. Attention choices filter simulated chatter: all joined rooms, only the selected room, or quiet. **Catch up** opens the labeled sample recap; **Share** makes a deep link to the selected network/channel. These are prototype behaviors, not live IRC notifications, real catch-up, or a connected invite service.
 

@@ -4,6 +4,13 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.28.9 — planet detail inspector
+
+- **Tap or click a planet for its context.** A stage-anchored glass card identifies the person, shows their channel topic, and ranks the top three users by current demo activity.
+- **AI summary is opt-in.** When AI is enabled, the card includes that room's summary. The prototype labels it as a built-in sample recap; a configured provider is still not connected and no chat is sent to it.
+- **The panel follows its planet** as it moves, stays within the stage at 320px through desktop widths, and can be dismissed with its close control, Escape, or a click on empty map. Selecting a person from People opens the same card; on mobile it returns to Map.
+- Added UI contracts for the panel and verified mobile, tablet, and desktop browser flows. No IRC transport behavior changed.
+
 ## 2026.12.28.8 — thin plate-glass controls
 
 - **A new control language across desktop and mobile.** Dark translucent graphite surfaces, fine neutral edges, a restrained top bevel, and short shadows replace the old flat button treatment.
