@@ -46,27 +46,42 @@ Rust becomes the fallback for a single component at worst, not the default.
 
 | Path | What it is |
 |---|---|
-| [`index.html`](index.html) | The interactive prototype. Self-contained, no dependencies — open it in a browser, or serve it as-is. |
+| [`index.html`](index.html) | **OrbChat** — the solar-system prototype. Self-contained, no dependencies. |
+| [`orbit-v1.html`](orbit-v1.html) | The earlier flat-orbit version (one core = one channel, people on rings). Kept for comparison. |
 | [`assets/`](assets/) | Four concept renders + the screenshot of the real Blood window above. |
 | [`blood-probe/`](blood-probe/) | The Blood project that proves the native UI path on Windows. |
 
-### The prototype
+### The prototype — OrbChat
 
 **Live: <https://thediamondsaint.github.io/bloodstream/>** — or open `index.html` locally.
-It is a working mock, not a picture:
 
-- channel rail with unread badges, a transcript with preloaded history, a composer that
-  accepts a message and gets an in-world reply
-- a canvas-rendered orbit field — the channel is the glowing core, every person is an orb
-  on a ring, speakers flare and filament-thicken in real time; **drag to orbit**
-- an AI assistant panel: channel summary, suggested actions, an ask box
-- a settings dialog with the provider picker, the **API key field**, a model dropdown and a
-  simulated "Test connection"
-- `prefers-reduced-motion` is respected; any runtime error is surfaced in the page title
-  rather than failing silently
+One solar system per network:
 
-Verified: loads with no console errors, 5 channels and the transcript render, the canvas
-paints, no horizontal overflow at 1600x900, the AI panel toggles.
+- **The Sun is the network** you are connected to; it pulses with the total activity of
+  everything orbiting it and throws off prominences while people are talking.
+- **The worlds are channels.** Each orbits the sun on its own inclined ring, at a speed that
+  falls off with distance, and its **size is its activity** — a busy channel is visibly a
+  bigger world than a quiet one, and it grows and shrinks as the conversation does.
+- **The moons are the people in that channel.** Each moon orbits its own world, and a moon's
+  **size is that person's activity**. When someone speaks their moon flares and their world
+  pulses.
+- **The middle of every world is a placeholder icon slot** (a dark disc with a dashed marker)
+  waiting for real channel icons.
+
+Everything is clickable: **click a world** to read that channel, **click a moon** to flash
+that person's lines in the transcript, **drag** to orbit the camera, **scroll** to zoom,
+**reset** to recentre. Hovering anything gives a tooltip with its activity number. The
+**Live** toggle freezes the orbits and the activity simulation.
+
+Also in the shell: a network switcher and channel rail with unread badges, a transcript whose
+composer gets an in-world reply, the AI assistant panel with summary, suggested actions and
+an ask box, and the settings dialog with the provider picker, **API key field**, model
+dropdown and Test connection. `prefers-reduced-motion` stills the animation, and any runtime
+error is surfaced in the page title rather than failing silently.
+
+Verified: no console errors, canvas paints at the full stage size, 6 worlds and 28 moons on
+TwistedNet (3 and 11 on Libera), rail clicks switch channel, the network switch rebuilds the
+system, and no horizontal overflow at 1600x900.
 
 ---
 
