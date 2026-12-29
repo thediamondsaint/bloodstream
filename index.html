@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OrbChat — a solar system IRC client</title>
+<title>OrbChat — galaxy IRC client</title>
 <style>
   :root{
-    --bg:#050408;
-    --panel:rgba(18,16,20,.82);
-    --panel-solid:#121014;
-    --rail:#0b0a0e;
-    --line:#241f26;
+    --bg:#040308;
+    --panel:rgba(16,14,20,.80);
+    --panel-solid:#100e13;
+    --rail:#0a090d;
+    --line:#241f2a;
     --ink:#ece8ee;
     --muted:#8b8290;
     --dim:#5d5563;
     --accent:#e0203a;
     --accent-soft:#ff5a6e;
     --accent-dim:#7a1626;
-    --sun:#ffb347;
+    --star:#ffc46b;
     --ok:#3fd18b;
     --warn:#e8b840;
     --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
@@ -30,95 +30,144 @@
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   input,select{font:inherit;color:inherit}
   ::-webkit-scrollbar{width:9px;height:9px}
-  ::-webkit-scrollbar-thumb{background:#2a242e;border-radius:9px}
+  ::-webkit-scrollbar-thumb{background:#2a2430;border-radius:9px}
   ::-webkit-scrollbar-track{background:transparent}
 
   #app{display:grid;grid-template-rows:44px 1fr;height:100vh}
-  .topbar{display:flex;align-items:center;gap:14px;padding:0 12px;background:linear-gradient(180deg,#100e13,#0a090c);border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:.2px}
-  .brand .dstar{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3d6,var(--sun) 45%,#e0701f 72%,#8a2a0c);box-shadow:0 0 14px rgba(255,160,60,.7)}
+  .topbar{display:flex;align-items:center;gap:12px;padding:0 12px;background:linear-gradient(180deg,#0f0d13,#0a080c);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+  .brand .core{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fff,#ffd08a 32%,var(--star) 55%,#c25a12 78%,#6d2406);box-shadow:0 0 14px rgba(255,180,80,.65)}
   .brand small{color:var(--dim);font-weight:500;letter-spacing:0}
-  .netstate{display:flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--mono);font-size:11.5px}
-  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .netstate{display:flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--mono);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
   .grow{flex:1}
-  .tbtn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:8px;border:1px solid transparent;color:var(--muted);font-size:12.5px}
-  .tbtn:hover{background:#17141b;color:var(--ink)}
-  .tbtn.on{border-color:var(--accent-dim);background:rgba(224,32,58,.12);color:var(--accent-soft)}
-  .tbtn[aria-pressed="true"] .sw{background:var(--accent)}
-  .sw{width:26px;height:15px;border-radius:9px;background:#332b38;position:relative;transition:.15s}
+  .tb{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .tb button{padding:6px 11px;color:var(--muted);font-size:12px;border-right:1px solid var(--line)}
+  .tb button:last-child{border-right:0}
+  .tb button:hover{background:#17141c;color:var(--ink)}
+  .tb button.on{background:rgba(224,32,58,.14);color:var(--accent-soft)}
+  .tbtn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:8px;border:1px solid transparent;color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .tbtn:hover{background:#17141c;color:var(--ink)}
+  .tbtn[aria-pressed="true"]{border-color:var(--accent-dim);background:rgba(224,32,58,.12);color:var(--accent-soft)}
+  .sw{width:26px;height:15px;border-radius:9px;background:#332b38;position:relative;transition:.15s;flex:none}
   .sw::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#cbc3d2;transition:.15s}
+  .tbtn[aria-pressed="true"] .sw{background:var(--accent)}
   .tbtn[aria-pressed="true"] .sw::after{left:13px;background:#fff}
 
-  .body{display:grid;grid-template-columns:236px minmax(0,1fr) clamp(300px,30vw,392px);min-height:0}
-  .body.ai-open{grid-template-columns:236px minmax(0,1fr) clamp(300px,30vw,392px) clamp(280px,22vw,330px)}
-  @media (max-width:1180px){
-    .body{grid-template-columns:200px minmax(0,1fr) 320px}
-    .body.ai-open{grid-template-columns:200px minmax(0,1fr) 320px 300px}
-  }
-  @media (max-width:980px){ .legend,.hint{display:none} .body{grid-template-columns:190px minmax(0,1fr) 290px} }
+  .body{display:grid;grid-template-columns:246px minmax(0,1fr) var(--chatw,372px);min-height:0}
+  .body.wide{--chatw:520px}
+  @media (max-width:1240px){ .body{grid-template-columns:216px minmax(0,1fr) 330px} }
+  @media (max-width:1040px){ .legend,.hint{display:none} }
 
+  /* ---------------- left rail ---------------- */
   .rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
-  .rail h2{padding:12px 12px 7px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:600}
-  .net{display:flex;align-items:center;gap:7px;width:calc(100% - 12px);margin:1px 6px;padding:7px 8px;border-radius:8px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.03em;text-align:left}
-  .net:hover{background:#17141b;color:var(--ink)}
-  .net.active{background:rgba(255,179,71,.10);color:var(--ink);box-shadow:inset 2px 0 0 var(--sun)}
-  .net .dot{width:6px;height:6px}
-  .chan{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;text-align:left;padding:7px 11px;border-radius:8px;color:var(--muted);margin:1px 6px;width:calc(100% - 12px)}
-  .chan:hover{background:#17141b;color:var(--ink)}
-  .chan.active{background:rgba(224,32,58,.13);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent)}
-  .chan .hash{color:var(--dim);font-family:var(--mono)}
-  .chan.active .hash{color:var(--accent-soft)}
-  .chan .badge{font-size:10px;font-family:var(--mono);background:var(--accent);color:#fff;border-radius:9px;padding:1px 6px;min-width:18px;text-align:center}
-  .railfoot{margin-top:auto;padding:10px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:11px;font-family:var(--mono)}
+  .railsec{padding:11px 10px 6px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:600;display:flex;align-items:center;gap:6px}
+  .railsec .sp{margin-left:auto;font-size:10px;letter-spacing:0;text-transform:none;color:#453e4b}
+  .gal{display:flex;align-items:center;gap:9px;width:calc(100% - 12px);margin:1px 6px;padding:8px 9px;border-radius:9px;color:var(--muted);text-align:left;font-size:12px}
+  .gal:hover{background:#17141c;color:var(--ink)}
+  .gal.active{background:rgba(255,196,107,.09);color:var(--ink);box-shadow:inset 2px 0 0 var(--star)}
+  .gal .glom{width:22px;height:22px;border-radius:50%;flex:none;background:radial-gradient(circle at 50% 50%,#fff 6%,rgba(255,190,110,.85) 18%,rgba(190,60,140,.55) 45%,rgba(60,20,90,0) 72%)}
+  .gal .gname{font-weight:600}
+  .gal .gsub{display:block;font-family:var(--mono);font-size:10px;color:var(--dim);font-weight:400}
+  .syslist{overflow-y:auto;min-height:0;padding-bottom:6px}
+  .sys{display:grid;grid-template-columns:16px 1fr;gap:9px;align-items:center;width:calc(100% - 12px);margin:1px 6px;padding:7px 9px;border-radius:9px;text-align:left;color:var(--muted)}
+  .sys:hover{background:#17141c;color:var(--ink)}
+  .sys.active{background:rgba(224,32,58,.12);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent)}
+  .sys .star{width:13px;height:13px;border-radius:50%}
+  .sys .nm{font-size:12.3px}
+  .sys .row2{display:flex;align-items:center;gap:6px;margin-top:3px}
+  .sys .bar{height:3px;border-radius:2px;background:#241f2a;overflow:hidden;flex:1}
+  .sys .bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent-dim),var(--accent-soft))}
+  .sys .cnt{font-family:var(--mono);font-size:10px;color:var(--dim)}
+  .sys .badge{font-size:10px;font-family:var(--mono);background:var(--accent);color:#fff;border-radius:9px;padding:0 5px;min-width:16px;text-align:center}
+  .railfoot{margin-top:auto;padding:9px 11px;border-top:1px solid var(--line);color:var(--dim);font-size:10.5px;font-family:var(--mono);display:flex;justify-content:space-between}
 
-  .stage{position:relative;min-width:0;background:#040308;overflow:hidden}
+  /* ---------------- stage ---------------- */
+  .stage{position:relative;min-width:0;background:#030206;overflow:hidden}
   #sky{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
   #sky.dragging{cursor:grabbing}
-  .stage-hud{position:absolute;inset:0;pointer-events:none;padding:14px;display:flex;flex-direction:column}
-  .hud-top{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
-  .chip{pointer-events:auto;background:var(--panel);backdrop-filter:blur(9px);border:1px solid var(--line);border-radius:var(--r);padding:8px 11px}
-  .chip .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+  .stage-hud{position:absolute;inset:0;pointer-events:none;padding:13px;display:flex;flex-direction:column}
+  .hud-top{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap}
+  .chip{pointer-events:auto;background:var(--panel);backdrop-filter:blur(9px);border:1px solid var(--line);border-radius:var(--r);padding:7px 10px}
+  .chip .k{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
   .chip .v{font-family:var(--mono);font-size:12px}
   .hud-bottom{margin-top:auto;display:flex;align-items:flex-end;gap:10px}
-  .legend{pointer-events:none;display:flex;flex-direction:column;gap:3px;color:var(--dim);font-size:11px;font-family:var(--mono);line-height:1.5}
-  .legend b{color:var(--sun);font-weight:600}
+  .legend{display:flex;flex-direction:column;gap:2px;color:var(--dim);font-size:11px;font-family:var(--mono);line-height:1.55;pointer-events:none}
+  .legend b{color:var(--star);font-weight:600}
   .legend i{color:var(--accent-soft);font-style:normal}
   .zoomers{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
-  .zbtn{width:30px;height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:14px;line-height:1}
+  .zbtn{height:30px;min-width:30px;padding:0 9px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:12px}
   .zbtn:hover{color:var(--ink);border-color:#3a3140}
-  .zbtn.wide{width:auto;padding:0 10px;font-size:11px}
+  .zbtn.on{color:var(--accent-soft);border-color:var(--accent-dim)}
   .hint{pointer-events:none;align-self:center;color:var(--dim);font-size:11px;font-family:var(--mono);margin-bottom:2px}
-  .tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(14,12,17,.95);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;font-family:var(--mono);display:none;z-index:6;white-space:nowrap}
+  .tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(12,10,15,.96);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;font-family:var(--mono);display:none;z-index:6;white-space:nowrap}
   .tip b{color:var(--accent-soft)}
+  .tip .sm{color:var(--dim)}
+  .toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:rgba(12,10,15,.96);border:1px solid var(--line);border-radius:9px;padding:8px 13px;font-size:11.5px;font-family:var(--mono);color:var(--muted);display:none;z-index:7}
+  .toast.on{display:block}
 
-  .talk{display:flex;flex-direction:column;min-height:0;background:var(--panel-solid);border-left:1px solid var(--line)}
-  .talkhead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  /* ---------------- right panel ---------------- */
+  .side{display:flex;flex-direction:column;min-height:0;background:var(--panel-solid);border-left:1px solid var(--line)}
+  .tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+  .tabs button{flex:1;padding:10px 6px;color:var(--muted);font-size:12.3px;border-bottom:2px solid transparent}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+  .pane{display:none;flex-direction:column;min-height:0;flex:1}
+  .pane.on{display:flex}
+  .talkhead{display:flex;align-items:center;gap:9px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
   .talkhead .name{font-weight:650}
-  .talkhead .topic{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .log{flex:1;overflow-y:auto;padding:12px 13px;font-family:var(--mono);font-size:12.3px;line-height:1.62}
-  .row{display:grid;grid-template-columns:52px 1fr;gap:9px;margin-bottom:3px;border-radius:5px}
-  .row .t{color:#4a434f;font-size:11px;padding-top:2px}
-  .row .m{word-wrap:break-word;overflow-wrap:anywhere}
+  .talkhead .topic{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .chatopts{display:flex;align-items:center;gap:7px;padding:8px 12px;border-bottom:1px solid var(--line);flex:none;background:#0d0b10;flex-wrap:wrap}
+  .chatopts .lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .seg button{padding:4px 8px;font-size:11px;color:var(--muted);border-right:1px solid var(--line)}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:rgba(224,32,58,.15);color:var(--accent-soft)}
+  .seg button:hover{color:var(--ink)}
+  .log{flex:1;overflow-y:auto;padding:10px 12px}
+  .row{display:grid;gap:9px;border-radius:6px;margin-bottom:2px;font-family:var(--mono);font-size:12.3px;line-height:1.6;position:relative}
+  .row .t{color:#4a4350;font-size:11px;padding-top:2px;text-align:right}
+  .row .m{word-wrap:break-word;overflow-wrap:anywhere;min-width:0}
   .row .m .nick{font-weight:600}
-  .row.me .m .nick{color:var(--accent-soft)}
-  .row.sys{font-size:11.5px;color:var(--dim)}
-  .row.sys .m{grid-column:1 / -1}
-  .row.ai .m{border-left:2px solid var(--accent-dim);background:rgba(224,32,58,.055);border-radius:0 6px 6px 0;padding:6px 9px}
+  .row .av{display:none;width:10px;height:10px;border-radius:50%;flex:none}
   .row .m .tag{font-family:var(--ui);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-right:6px}
-  .row.flash{animation:flash 1.5s ease-out}
-  @keyframes flash{0%{background:rgba(255,179,71,.30)}70%{background:rgba(255,179,71,.12)}100%{background:transparent}}
-  .composer{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:9px;align-items:flex-end}
-  .composer textarea{flex:1;resize:none;height:38px;max-height:120px;background:#0c0a0f;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:var(--mono);font-size:12.3px}
+  .row.sys{grid-template-columns:1fr;font-size:11.5px;color:var(--dim);padding:2px 0}
+  .row.ai .m{border-left:2px solid var(--accent-dim);background:rgba(224,32,58,.055);border-radius:0 6px 6px 0;padding:6px 9px}
+  .row.flash{animation:flash 1.6s ease-out}
+  @keyframes flash{0%{background:rgba(255,196,107,.32)}70%{background:rgba(255,196,107,.10)}100%{background:transparent}}
+
+  /* chat view modes */
+  .log.mode-compact .row{grid-template-columns:46px 1fr}
+  .log.mode-comfortable .row{grid-template-columns:58px 1fr;margin-bottom:7px}
+  .log.mode-comfortable .row .t{font-size:11.5px}
+  .log.mode-cards .row{display:block;background:#141118;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-bottom:7px}
+  .log.mode-cards .row .t{display:block;text-align:left;font-size:10px;color:var(--dim);margin-bottom:3px}
+  .log.mode-cards .row .av{display:inline-block;margin-right:6px;vertical-align:-1px}
+  .log.mode-cards .row .m{display:block}
+  .log.mode-cards .row.me{border-color:var(--accent-dim);background:rgba(224,32,58,.07)}
+  .log.mode-cards .row.sys{border-style:dashed}
+  .log.mode-cards .row.ai{border-color:var(--accent-dim)}
+  .log.hide-time .row .t{visibility:hidden}
+  .log.fs-s{font-size:11.5px}
+  .log.fs-l{font-size:14px}
+  .log.fs-l .row{grid-template-columns:62px 1fr}
+  .row.cont .t,.row.cont .m .nick{visibility:hidden}
+
+  .composer{border-top:1px solid var(--line);padding:9px 11px;display:flex;gap:8px;align-items:flex-end;flex:none}
+  .composer textarea{flex:1;resize:none;height:38px;max-height:130px;background:#0b0910;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:var(--mono);font-size:12.3px}
   .composer textarea:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px rgba(224,32,58,.12)}
   .send{background:var(--accent);color:#fff;border-radius:9px;padding:10px 15px;font-weight:600}
   .send:hover{background:var(--accent-soft)}
 
-  .ai{display:none;flex-direction:column;min-height:0;background:#0e0c11;border-left:1px solid var(--line)}
-  .body.ai-open .ai{display:flex}
-  .aihead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
-  .aihead .glyph{width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));box-shadow:0 0 12px rgba(224,32,58,.5)}
-  .aihead .status{margin-left:auto;font-size:10.5px;font-family:var(--mono);color:var(--dim)}
-  .aibody{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:13px}
+  .people{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+  .person{display:grid;grid-template-columns:14px 1fr auto;gap:9px;align-items:center;padding:7px 8px;border-radius:8px;text-align:left}
+  .person:hover{background:#17141c}
+  .person .pd{width:11px;height:11px;border-radius:50%}
+  .person .pn{font-size:12.3px}
+  .person .pv{font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+  .person.you .pn{color:var(--accent-soft);font-weight:600}
+
+  .aibody{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
   .card{background:#141118;border:1px solid var(--line);border-radius:var(--r);padding:11px 12px}
   .card h3{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600;margin-bottom:8px}
   .card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
@@ -136,17 +185,26 @@
   .ask button:hover{background:var(--accent);color:#fff}
   .nokey{font-size:11.5px;color:var(--warn);background:rgba(232,184,64,.08);border:1px solid rgba(232,184,64,.25);border-radius:8px;padding:8px 10px}
   .nokey button{color:var(--warn);text-decoration:underline;font-weight:600}
+  .aistatus{font-size:10.5px;font-family:var(--mono);color:var(--dim);padding:2px 12px 8px}
 
-  .scrim{position:fixed;inset:0;background:rgba(4,3,6,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:40}
+  /* ---------------- modals ---------------- */
+  .scrim{position:fixed;inset:0;background:rgba(3,2,6,.74);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:40}
   .scrim.show{display:flex}
-  .modal{width:min(620px,92vw);max-height:88vh;overflow-y:auto;background:#100e13;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
-  .mhead{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--line)}
-  .mhead .glyph{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));box-shadow:0 0 14px rgba(224,32,58,.5)}
+  .modal{width:min(660px,93vw);max-height:88vh;overflow-y:auto;background:#0f0d12;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.75)}
+  .mhead{display:flex;align-items:center;gap:11px;padding:15px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0f0d12;z-index:2}
+  .mhead .glyph{width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));box-shadow:0 0 14px rgba(224,32,58,.5)}
   .mhead h2{font-size:15px;font-weight:650}
   .mhead .x{margin-left:auto;color:var(--muted);font-size:19px;padding:0 4px}
   .mhead .x:hover{color:var(--ink)}
-  .mbody{padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+  .mbody{padding:15px 18px;display:flex;flex-direction:column;gap:15px}
   .field label{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:600}
+  .optgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  @media (max-width:620px){ .optgrid{grid-template-columns:1fr} }
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .swatch{width:44px;height:34px;border-radius:9px;border:1px solid var(--line);position:relative;overflow:hidden}
+  .swatch.on{border-color:#fff3}
+  .swatch.on::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--accent)}
+  .swatch span{position:absolute;left:0;right:0;bottom:0;font-size:8.5px;text-align:center;background:rgba(0,0,0,.45);color:#dfd8e6;padding:1px 0;font-family:var(--ui)}
   .radios{display:flex;gap:7px;flex-wrap:wrap}
   .radios button{display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12.3px}
   .radios button .rb{width:12px;height:12px;border-radius:50%;border:1px solid #453b4c;display:grid;place-items:center}
@@ -169,7 +227,7 @@
   .testbtn:hover{background:rgba(224,32,58,.12)}
   .testout{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:8px}
   .testout.ok{color:var(--ok)}
-  .mfoot{display:flex;justify-content:flex-end;gap:9px;padding:14px 18px;border-top:1px solid var(--line)}
+  .mfoot{display:flex;justify-content:flex-end;gap:9px;padding:13px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#0f0d12}
   .mfoot .ghost{padding:9px 15px;border-radius:9px;border:1px solid var(--line);color:var(--muted)}
   .mfoot .ghost:hover{color:var(--ink)}
   .mfoot .primary{background:var(--accent);color:#fff;padding:9px 17px;border-radius:9px;font-weight:650}
@@ -178,14 +236,13 @@
   .toggleline .txt{flex:1}
   .toggleline .txt b{font-weight:600;font-size:12.5px}
   .toggleline .txt span{display:block;color:var(--dim);font-size:11.3px}
-  .bigsw{width:38px;height:21px;border-radius:11px;background:#2c2530;position:relative;transition:.16s}
+  .bigsw{width:38px;height:21px;border-radius:11px;background:#2c2530;position:relative;transition:.16s;flex:none}
   .bigsw::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#cdc5d3;transition:.16s}
   .toggleline.on .bigsw{background:var(--accent)}
   .toggleline.on .bigsw::after{left:20px;background:#fff}
-  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important}}
 </style>
 <script>
-  // surface any runtime error so the prototype never fails silently
   addEventListener("error", e => { window.__err = String(e.message || e.error || e); document.title = "ERR: " + window.__err; });
   addEventListener("unhandledrejection", e => { window.__err = String(e.reason); document.title = "REJ: " + window.__err; });
 </script>
@@ -193,97 +250,154 @@
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><span class="dstar"></span>OrbChat <small>solar system · prototype</small></div>
-    <div class="netstate"><span class="dot"></span><span id="connLabel">connected · irc.twistednet.org:6697</span></div>
+    <div class="brand"><span class="core"></span>OrbChat <small>galaxy</small></div>
+    <div class="netstate"><span class="dot"></span><span id="connLabel"></span></div>
     <div class="grow"></div>
-    <button class="tbtn" id="liveToggle" aria-pressed="true" title="Animate the orbits and the activity simulation">
-      <span class="sw"></span> Live
-    </button>
-    <button class="tbtn" id="aiToggle" aria-pressed="false" title="Toggle the AI assistant panel">
-      <span class="sw"></span> AI assistant
-    </button>
-    <button class="tbtn" id="openSettings" title="Connection and AI settings">Settings</button>
+    <div class="tb" id="viewSeg" title="Camera view">
+      <button data-v="galaxy" class="on">Galaxy</button>
+      <button data-v="focus">Focus</button>
+      <button data-v="follow">Follow</button>
+    </div>
+    <button class="tbtn" id="liveToggle" aria-pressed="true" title="Animate orbits and the activity simulation"><span class="sw"></span> Live</button>
+    <button class="tbtn" id="wideToggle" aria-pressed="false" title="Widen the chat column">Wide chat</button>
+    <button class="tbtn" id="openGfx">Graphics</button>
+    <button class="tbtn" id="openSettings">AI</button>
   </header>
 
   <div class="body" id="body">
-    <nav class="rail" aria-label="Networks and channels">
-      <h2>Networks</h2>
-      <div id="netList"></div>
-      <h2 id="chanHead">TwistedNet channels</h2>
-      <div id="chanList"></div>
-      <div class="railfoot" id="railfoot">6 channels · 38 people</div>
+    <nav class="rail" aria-label="Galaxies and star systems">
+      <div class="railsec">Galaxies <span class="sp" id="galCount"></span></div>
+      <div id="galList"></div>
+      <div class="railsec">Star systems <span class="sp" id="sysHint">channel</span></div>
+      <div class="syslist" id="sysList"></div>
+      <div class="railfoot"><span id="railStars">—</span><span id="railPlanets">—</span></div>
     </nav>
 
     <main class="stage" id="stage">
       <canvas id="sky"></canvas>
       <div class="stage-hud">
         <div class="hud-top">
-          <div class="chip"><div class="k">Sun</div><div class="v" id="hudNet">TwistedNet</div></div>
-          <div class="chip"><div class="k">Worlds</div><div class="v" id="hudPlanets">6</div></div>
-          <div class="chip"><div class="k">Moons</div><div class="v" id="hudMoons">0</div></div>
+          <div class="chip"><div class="k">Galaxy</div><div class="v" id="hudGal">—</div></div>
+          <div class="chip"><div class="k">Stars</div><div class="v" id="hudStars">—</div></div>
+          <div class="chip"><div class="k">Planets</div><div class="v" id="hudPlanets">—</div></div>
           <div class="chip"><div class="k">Speaking</div><div class="v" id="hudLive">—</div></div>
         </div>
-        <div class="hint" id="hint">sun = network · world = channel · moon = person · size = activity</div>
+        <div class="hint" id="hint">galaxy = server · star = channel · planet = person · size = activity</div>
         <div class="hud-bottom">
           <div class="legend">
-            <span><b>☀</b> the network you are on</span>
-            <span><b>●</b> a channel — the ring is unread, the dot is its icon slot</span>
-            <span><i>·</i> a person in it — drag to orbit, scroll to zoom, click a world to read it</span>
+            <span><b>✷</b> a star is a channel — click one to zoom in and read it</span>
+            <span><b>●</b> its planets are the people in it</span>
+            <span><i>◌</i> a ring is a planet's orbit; it flares when that person talks</span>
           </div>
           <div class="zoomers">
             <button class="zbtn" id="zOut" title="Zoom out">−</button>
             <button class="zbtn" id="zIn" title="Zoom in">+</button>
-            <button class="zbtn wide" id="zReset" title="Reset the camera">reset</button>
+            <button class="zbtn" id="zReset" title="Back to the whole galaxy">galaxy</button>
+            <button class="zbtn" id="quickGfx" title="Graphics options">⚙</button>
           </div>
         </div>
       </div>
       <div class="tip" id="tip"></div>
+      <div class="toast" id="toast"></div>
     </main>
 
-    <section class="talk">
-      <div class="talkhead">
-        <span class="name" id="talkName">#dev</span>
-        <span class="topic" id="talkTopic">Code, Build, Ship.</span>
+    <section class="side">
+      <div class="tabs" id="tabs">
+        <button data-t="chat" class="on">Chat</button>
+        <button data-t="people">People</button>
+        <button data-t="ai">AI</button>
       </div>
-      <div class="log" id="log"></div>
-      <form class="composer" id="composer">
-        <textarea id="input" placeholder="Message #dev  (Enter to send)" aria-label="Message"></textarea>
-        <button class="send" type="submit">Send</button>
-      </form>
-    </section>
 
-    <aside class="ai" id="aiPanel" aria-label="AI assistant">
-      <div class="aihead"><span class="glyph"></span><b>AI assistant</b><span class="status" id="aiStatus">local · demo</span></div>
-      <div class="aibody">
-        <div class="card">
-          <h3>Channel summary</h3>
-          <ul id="aiSummary"></ul>
-          <div class="meta" id="aiMeta">last 50 messages · generated just now</div>
+      <div class="pane on" id="pane-chat">
+        <div class="talkhead">
+          <span class="name" id="talkName">#dev</span>
+          <span class="topic" id="talkTopic">—</span>
         </div>
-        <div class="card">
-          <h3>Suggested actions</h3>
-          <div class="acts" id="aiActs"></div>
+        <div class="chatopts">
+          <span class="lbl">View</span>
+          <div class="seg" id="segLayout">
+            <button data-l="compact" class="on">Compact</button>
+            <button data-l="comfortable">Comfortable</button>
+            <button data-l="cards">Cards</button>
+          </div>
+          <span class="lbl">Text</span>
+          <div class="seg" id="segSize">
+            <button data-s="s">A−</button>
+            <button data-s="m" class="on">A</button>
+            <button data-s="l">A+</button>
+          </div>
+          <div class="seg" id="segMeta">
+            <button data-m="time" class="on" title="Show timestamps">Time</button>
+            <button data-m="merge" title="Group consecutive messages">Group</button>
+          </div>
         </div>
-        <div class="nokey" id="aiNoKey">
-          Running on the built-in demo summariser.
-          <button type="button" id="aiNoKeyBtn">Add an API key</button> to use a real model.
-        </div>
-        <div class="ask">
-          <input id="aiAsk" placeholder="Ask anything about this channel…" aria-label="Ask the assistant">
-          <button type="button" id="aiAskBtn">Ask</button>
+        <div class="log mode-compact" id="log"></div>
+        <form class="composer" id="composer">
+          <textarea id="input" placeholder="Message #dev  (Enter to send)" aria-label="Message"></textarea>
+          <button class="send" type="submit">Send</button>
+        </form>
+      </div>
+
+      <div class="pane" id="pane-people">
+        <div class="talkhead"><span class="name">People in <span id="peopleChan">#dev</span></span></div>
+        <div class="people" id="peopleList"></div>
+      </div>
+
+      <div class="pane" id="pane-ai">
+        <div class="talkhead"><span class="name">AI assistant</span><span class="topic" id="aiStatus">local · demo</span></div>
+        <div class="aibody">
+          <div class="card">
+            <h3>Channel summary</h3>
+            <ul id="aiSummary"></ul>
+            <div class="meta" id="aiMeta">last 50 messages · generated just now</div>
+          </div>
+          <div class="card">
+            <h3>Suggested actions</h3>
+            <div class="acts" id="aiActs"></div>
+          </div>
+          <div class="nokey" id="aiNoKey">
+            Running on the built-in demo summariser.
+            <button type="button" id="aiNoKeyBtn">Add an API key</button> to use a real model.
+          </div>
+          <div class="ask">
+            <input id="aiAsk" placeholder="Ask anything about this channel…" aria-label="Ask the assistant">
+            <button type="button" id="aiAskBtn">Ask</button>
+          </div>
         </div>
       </div>
-    </aside>
+    </section>
   </div>
 </div>
 
-<div class="scrim" id="scrim">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Settings">
-    <div class="mhead">
-      <span class="glyph"></span>
-      <h2>AI assistant</h2>
-      <button class="x" id="closeModal" aria-label="Close">×</button>
+<!-- graphics modal -->
+<div class="scrim" id="gfxScrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Graphics">
+    <div class="mhead"><span class="glyph"></span><h2>Graphics</h2><button class="x" id="gfxClose" aria-label="Close">×</button></div>
+    <div class="mbody">
+      <div class="field">
+        <label>Theme</label>
+        <div class="swatches" id="themes"></div>
+      </div>
+      <div class="optgrid">
+        <div class="field"><label>Orbit rings</label><div class="radios" id="optRings"></div></div>
+        <div class="field"><label>Motion</label><div class="radios" id="optMotion"></div></div>
+        <div class="field"><label>Starfield</label><div class="radios" id="optStars"></div></div>
+        <div class="field"><label>Nebula dust</label><div class="radios" id="optDust"></div></div>
+        <div class="field"><label>Glow</label><div class="radios" id="optGlow"></div></div>
+        <div class="field"><label>Trails</label><div class="radios" id="optTrails"></div></div>
+        <div class="field"><label>Labels</label><div class="radios" id="optLabels"></div></div>
+        <div class="field"><label>Quality</label><div class="radios" id="optQuality"></div></div>
+      </div>
+      <div class="note"><span class="i">ⓘ</span><span>These are remembered in this browser only. <b>Quality</b> is the one that matters on a slow machine: low drops the glow and the finest rings.</span></div>
     </div>
+    <div class="mfoot"><button class="ghost" id="gfxReset">Reset to defaults</button><button class="primary" id="gfxDone">Done</button></div>
+  </div>
+</div>
+
+<!-- AI settings modal -->
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="AI settings">
+    <div class="mhead"><span class="glyph"></span><h2>AI assistant</h2><button class="x" id="closeModal" aria-label="Close">×</button></div>
     <div class="mbody">
       <div class="field">
         <label>Provider</label>
@@ -299,32 +413,16 @@
         <div class="keyrow">
           <div class="wrap">
             <input id="keyField" type="password" spellcheck="false" autocomplete="off" placeholder="sk-or-v1-…">
-            <span class="mini">
-              <button type="button" id="revealBtn">show</button>
-              <button type="button" id="clearKeyBtn">clear</button>
-            </span>
+            <span class="mini"><button type="button" id="revealBtn">show</button><button type="button" id="clearKeyBtn">clear</button></span>
           </div>
           <button class="testbtn" type="button" id="testBtn">Test connection</button>
         </div>
         <div class="testout" id="testOut">no key entered — the panel uses the built-in demo summariser</div>
       </div>
-      <div class="field">
-        <label for="modelSel">Model</label>
-        <select id="modelSel"></select>
-      </div>
-      <div class="toggleline" id="aiEnableLine">
-        <div class="txt"><b>Enable AI features</b><span>Summaries, suggested replies and channel search.</span></div>
-        <span class="bigsw"></span>
-      </div>
-      <div class="note">
-        <span class="i">ⓘ</span>
-        <span>The key is held in this window's memory for the session and never written to disk or sent anywhere except the provider you pick. Close the tab and it is gone.</span>
-      </div>
+      <div class="field"><label for="modelSel">Model</label><select id="modelSel"></select></div>
+      <div class="note"><span class="i">ⓘ</span><span>The key is held in this window's memory for the session and never written to disk or sent anywhere except the provider you pick. Close the tab and it is gone.</span></div>
     </div>
-    <div class="mfoot">
-      <button class="ghost" type="button" id="cancelBtn">Cancel</button>
-      <button class="primary" type="button" id="saveBtn">Save</button>
-    </div>
+    <div class="mfoot"><button class="ghost" id="cancelBtn">Cancel</button><button class="primary" id="saveBtn">Save</button></div>
   </div>
 </div>
 
@@ -332,38 +430,65 @@
 (() => {
   "use strict";
   const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 
-  /* ------------------------------------------------------------------ data */
-  // activity drives the size of every body: 0 = a rock nobody visits, 300+ = a busy world
+  /* ============================== themes ============================== */
+  const THEMES = {
+    crimson:{ label:"Crimson", accent:"#e0203a", soft:"#ff5a6e", dim:"#7a1626", star:"#ffc46b",
+      dust:["rgba(200,40,80,.16)","rgba(120,20,60,.10)"], disc:"rgba(255,120,90,.16)" },
+    nebula:{ label:"Nebula", accent:"#8b5cf6", soft:"#c4a2ff", dim:"#3d2070", star:"#c9b6ff",
+      dust:["rgba(140,90,246,.18)","rgba(60,30,140,.12)"], disc:"rgba(150,110,255,.16)" },
+    ice:{ label:"Ice", accent:"#22b8cf", soft:"#7fe3f5", dim:"#0d4d5c", star:"#d6f6ff",
+      dust:["rgba(60,190,220,.16)","rgba(20,90,140,.10)"], disc:"rgba(120,220,255,.16)" },
+    amber:{ label:"Amber", accent:"#f08a24", soft:"#ffc073", dim:"#6b3a08", star:"#ffd89a",
+      dust:["rgba(240,160,60,.16)","rgba(140,80,20,.10)"], disc:"rgba(255,190,110,.16)" },
+    ember:{ label:"Ember", accent:"#e0503a", soft:"#ff9576", dim:"#6d2416", star:"#ffb98a",
+      dust:["rgba(230,90,50,.16)","rgba(120,40,20,.10)"], disc:"rgba(255,150,110,.16)" },
+    mono:{ label:"Mono", accent:"#b9b3c2", soft:"#e8e3ee", dim:"#3b3642", star:"#efeaf5",
+      dust:["rgba(180,175,200,.10)","rgba(90,85,110,.07)"], disc:"rgba(200,195,220,.10)" },
+  };
+
+  /* ============================== data ============================== */
   const NETWORKS = [
-    { id:"twistednet", name:"TwistedNet", host:"irc.twistednet.org:6697" },
-    { id:"libera",     name:"Libera",     host:"irc.libera.chat:6697" },
-  ];
-  const CHANNELS = [
-    { net:"twistednet", key:"#dev",        topic:"Code, Build, Ship.",
-      users:[["Saint",300],["BloodBot",40],["Jessica",260],["Koragg",120],["cman2",60],["DarthOreo",70],["you",210]] },
-    { net:"twistednet", key:"#twisted",    topic:"Everything and nothing.", unread:12,
-      users:[["mayhem",20],["slick-rick",90],["sukitfup",160],["n0ne",80],["you",120]] },
-    { net:"twistednet", key:"#blood",      topic:"The Blood language. Pre-alpha, behave.", unread:3,
-      users:[["Saint",140],["Spyke",180],["flippy",90],["you",160]] },
-    { net:"twistednet", key:"#lounge",     topic:"Off topic, on brand.",
-      users:[["DemonaL",60],["Pop",110],["ChaoS",40],["Robz10",70],["you",90]] },
-    { net:"twistednet", key:"#help",       topic:"Ask here, someone knows.", unread:5,
-      users:[["Kohlrak",200],["sukitfup",60],["Guest19762",20],["you",40]] },
-    { net:"twistednet", key:"#twistednet", topic:"Network news and outages.",
-      users:[["Spyke",110],["mayhem",30],["you",50]] },
-    { net:"libera",     key:"#rust",       topic:"The Rust programming language",
-      users:[["kornel",220],["alice",180],["burntsushi",140],["dtolnay",90],["you",60]] },
-    { net:"libera",     key:"#irc",        topic:"Internet Relay Chat",
-      users:[["Khaled",130],["jwz",160],["you",70]] },
-    { net:"libera",     key:"#python",     topic:"Python, obviously",
-      users:[["gvanrossum",200],["ambv",110],["you",40]] },
+    { id:"twistednet", name:"TwistedNet", host:"irc.twistednet.org:6697",
+      channels:[
+        { key:"#dev",        topic:"Code, Build, Ship.",
+          users:[["Saint",300],["BloodBot",40],["Jessica",260],["Koragg",120],["cman2",60],["DarthOreo",70]] },
+        { key:"#twisted",    topic:"Everything and nothing.", unread:12,
+          users:[["mayhem",20],["slick-rick",90],["sukitfup",160],["n0ne",80],["z0rg0",55]] },
+        { key:"#blood",      topic:"The Blood language. Pre-alpha, behave.", unread:3,
+          users:[["Saint",140],["Spyke",180],["flippy",90],["Kohlrak",70]] },
+        { key:"#lounge",     topic:"Off topic, on brand.",
+          users:[["DemonaL",60],["Pop",110],["ChaoS",40],["Robz10",70],["jiggawatt",95]] },
+        { key:"#help",       topic:"Ask here, someone knows.", unread:5,
+          users:[["Kohlrak",200],["sukitfup",60],["Guest19762",20]] },
+        { key:"#twistednet", topic:"Network news and outages.",
+          users:[["Spyke",110],["mayhem",30],["slick-rick",45]] },
+        { key:"#gaming",     topic:"What are you playing",
+          users:[["Shadow",85],["Crowns",120],["Robz10",65],["Saphir",40]] },
+        { key:"#music",      topic:"Now playing",
+          users:[["Pop",70],["flippy",150],["z0rg0",35]] },
+      ] },
+    { id:"libera", name:"Libera", host:"irc.libera.chat:6697",
+      channels:[
+        { key:"#rust",   topic:"The Rust programming language",
+          users:[["kornel",220],["alice",180],["burntsushi",140],["dtolnay",90]] },
+        { key:"#irc",    topic:"Internet Relay Chat",
+          users:[["Khaled",130],["jwz",160],["you",70]] },
+        { key:"#python", topic:"Python, obviously",
+          users:[["gvanrossum",200],["ambv",110],["you",40]] },
+        { key:"#linux",  topic:"Kernel and userspace",
+          users:[["torvalds",240],["gregkh",120],["you",60],["arnd",50]] },
+        { key:"#net",    topic:"Networking, protocols, packets",
+          users:[["Khaled",90],["jwz",100]] },
+      ] },
   ];
   const HISTORY = {
     "#dev":[["13:58","Koragg","anyone else see the 3D client screenshot Saint posted"],
             ["13:58","cman2","the one with the orb thing? yeah that goes hard"],
-            ["13:59","Jessica","it's an IRC client where the channel is a sphere and everyone orbits it"],
+            ["13:59","Jessica","it's an IRC client where the channel is a star and everyone orbits it"],
             ["14:01","Saint","it's a prototype. Blood for the protocol, and the renderer is the same ui stack"],
             ["14:02","DarthOreo","does it do the AI thing"],
             ["14:02","Saint","optional key, in-app. no key means it just runs the local summariser"]],
@@ -374,14 +499,21 @@
     "#lounge":[["11:20","Pop","who put the laser engraver on the shared desk"],["11:21","DemonaL","guilty"]],
     "#help":[["10:02","Guest19762","how do i get started"],["10:04","Kohlrak","read 000 Index then ask again"]],
     "#twistednet":[["09:15","Spyke","maintenance window is tonight, 02:00 UTC"]],
+    "#gaming":[["12:02","Shadow","anyone up for a run"],["12:03","Crowns","give me ten minutes"]],
+    "#music":[["12:30","flippy","this whole album is a banger"],["12:31","Pop","which one"]],
     "#rust":[["14:14","alice","borrow checker says no"],["14:15","kornel","borrow checker says no, but kindly"]],
     "#irc":[["14:20","jwz","irc is still the best protocol and it isn't close"]],
     "#python":[["14:31","ambv","that's a wheel, not a build"]],
+    "#linux":[["14:44","torvalds","no"]],
+    "#net":[["14:50","Khaled","it was a mid-level proxy all along"]],
   };
   const AMBIENT = ["did the render come back","that's the whole feature set right there",
-    "the orb is doing the thing again","this is unreasonably fast","ok that's actually clean",
-    "ship it","has anyone benchmarked it","you can drag the sphere","that AI panel is the whole pitch",
-    "wait, no install?","the sun is the server, right?","size is activity, that reads instantly"];
+    "the orbit is doing the thing again","this is unreasonably fast","ok that's actually clean",
+    "ship it","has anyone benchmarked it","you can drag the whole galaxy",
+    "that AI panel is the whole pitch","wait, no install?","the galaxy is the server, right?",
+    "size is activity, that reads instantly","zoom in, the rings are worth it",
+    "the planet flared when they talked, that's lovely","what happens if i click the star",
+    "stars are channels, planets are people, got it"];
   const SUMMARIES = {
     "#dev":["The channel is reacting to the 3D client concept — the orbit view is the hook people are quoting.",
             "Consensus: the AI panel is what makes it more than a gimmick.",
@@ -391,21 +523,19 @@
     "#lounge":["A laser engraver appeared on the shared desk. DemonaL admitted to it."],
     "#help":["One onboarding question, answered by pointing at the index."],
     "#twistednet":["A maintenance window was announced for 02:00 UTC."],
+    "#gaming":["Someone is organising a run in ten minutes."],
+    "#music":["An album recommendation with no context."],
     "#rust":["One joke about the borrow checker. No technical discussion."],
     "#irc":["A single statement in favour of IRC. Nobody disagreed."],
     "#python":["A short debate about wheels versus builds."],
+    "#linux":["A single, definitive no."],
+    "#net":["A hunt for a mid-level proxy, found."],
   };
   const ACTIONS = {
     "#dev":[["Summarise the last 200 messages","log"],["Draft a reply to Jessica","compose"],
-            ["Explain the Blood fallback question","ask"],["Search the channel for 'orb'","search"]],
+            ["Explain the Blood fallback question","ask"],["Search the channel for 'ring'","search"]],
     "#twisted":[["Catch me up on the last hour","log"],["Search for links posted today","search"]],
     "#blood":[["Turn that error into a note","note"],["Draft a reply to Spyke","compose"]],
-    "#help":[["Summarise today's questions","log"],["Search for 'getting started'","search"]],
-    "#twistednet":[["Catch me up","log"]],
-    "#lounge":[["Catch me up","log"]],
-    "#rust":[["Catch me up","log"]],
-    "#irc":[["Catch me up","log"]],
-    "#python":[["Catch me up","log"]],
   };
   const MODELS = {
     openrouter:["openrouter/anthropic/claude-sonnet-4.6","openrouter/openai/gpt-5.4","openrouter/google/gemini-3-pro","openrouter/deepseek/deepseek-v4","openrouter/qwen/qwen3-max"],
@@ -414,188 +544,243 @@
     local:["local/base","local/abl","local/4b"],
   };
   const HUE = { "Saint":348,"BloodBot":355,"Jessica":330,"Koragg":14,"cman2":38,"DarthOreo":300,
-    "you":0,"mayhem":210,"slick-rick":190,"sukitfup":160,"n0ne":280,"Spyke":258,"flippy":120,
-    "DemonaL":320,"Pop":50,"ChaoS":95,"Robz10":175,"Kohlrak":240,"Guest19762":20,
-    "kornel":45,"alice":200,"burntsushi":15,"dtolnay":25,"Khaled":275,"jwz":95,
-    "gvanrossum":130,"ambv":60 };
-  // a hue per channel, so a world keeps its colour as it grows
-  const CH_HUE = {};
-  CHANNELS.forEach((c,i) => { CH_HUE[c.key] = [352, 268, 12, 190, 44, 305, 220, 150, 96][i % 9]; });
+    "you":0,"mayhem":210,"slick-rick":190,"sukitfup":160,"n0ne":280,"z0rg0":255,"Spyke":258,
+    "flippy":120,"Kohlrak":240,"DemonaL":320,"Pop":50,"ChaoS":95,"Robz10":175,"jiggawatt":28,
+    "Guest19762":20,"Shadow":300,"Crowns":45,"Saphir":70,"kornel":45,"alice":200,"burntsushi":15,
+    "dtolnay":25,"Khaled":275,"jwz":95,"gvanrossum":130,"ambv":60,"torvalds":10,"gregkh":150,"arnd":185 };
+  const CH_HUE = { "#dev":352,"#twisted":268,"#blood":12,"#lounge":190,"#help":44,"#twistednet":305,
+    "#gaming":210,"#music":330,"#rust":28,"#irc":150,"#python":200,"#linux":95,"#net":275 };
 
-  /* ------------------------------------------------------------- world state */
-  const ORBITS = [3.4, 4.9, 6.4, 8.0, 9.6, 11.2];
-  const CAM_D  = 26;                 // camera distance in world units
+  /* ============================== graphics prefs ============================== */
+  const DEFAULTS = { theme:"crimson", rings:"glow", motion: reduce ? "slow" : "normal", stars:"dense",
+                     dust:"on", glow:"on", trails:"short", labels:"always", quality:"high" };
+  let gfx = Object.assign({}, DEFAULTS);
+  try { const raw = localStorage.getItem("orbchat.gfx"); if (raw) gfx = Object.assign(gfx, JSON.parse(raw)); } catch(_){}
+  const chatPrefs = { layout:"compact", size:"m", time:true, merge:false, wide:false };
+  try { const raw = localStorage.getItem("orbchat.chat"); if (raw) Object.assign(chatPrefs, JSON.parse(raw)); } catch(_){}
+  const savePrefs = () => { try {
+    localStorage.setItem("orbchat.gfx", JSON.stringify(gfx));
+    localStorage.setItem("orbchat.chat", JSON.stringify(chatPrefs));
+  } catch(_){} };
+  function applyTheme(){
+    const t = THEMES[gfx.theme] || THEMES.crimson;
+    const r = document.documentElement.style;
+    r.setProperty("--accent", t.accent); r.setProperty("--accent-soft", t.soft);
+    r.setProperty("--accent-dim", t.dim); r.setProperty("--star", t.star);
+  }
+
+  /* ============================== galaxy state ============================== */
   let net = NETWORKS[0];
-  let channels = [];                 // the active network's channels
-  let solar = [];                    // one entry per channel: the world + its moons
-  let current = null;
-  let liveOn = !reduce;
+  let stars = [];             // { ch, hue, x,y,z, size, activity, planets:[], flare, spin }
+  let current = null;         // selected channel object
+  let focus = null;           // focused star
+  let viewMode = "galaxy";
+  let liveOn = true;   // the chat keeps arriving; motion is a separate setting
   let liveNick = "—";
+  let galaxyAngle = 0;
 
-  function actNorm(v){ return Math.max(0, Math.min(1, v / 260)); }
+  const hash = s => { let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0); };
+  const actNorm = v => clamp(v / 260, 0, 1);
 
-  function buildSystem(){
-    channels = CHANNELS.filter(c => c.net === net.id);
-    solar = channels.map((ch, i) => {
-      const R = ORBITS[i % ORBITS.length];
-      const world = {
-        ch, R,
-        omega: 0.19 / Math.pow(R / ORBITS[0], 1.5),   // Kepler-ish: far worlds are slow
-        theta: (i * 1.7) % (Math.PI * 2),
-        incl: ((i % 3) - 1) * 0.12,
-        size: 0.22, flare: 0,
-        moons: ch.users.map((u, j) => ({
-          nick: u[0], hue: HUE[u[0]] ?? 0, you: u[0] === "you",
-          r: 1.75 + 0.42 * j,
-          phase: (j * 2.399) % (Math.PI * 2),
-          omega: 0.85 / (1 + j * 0.26),
-          incl: ((j % 3) - 1) * 0.32,
-          yaw: j * 1.2,
-          size: 0.07, flare: 0, act: u[1]
+  function buildGalaxy(){
+    const chs = net.channels;
+    stars = chs.map((ch, i) => {
+      const h = hash(ch.key) || (i * 7919);
+      const arm = h % 3;
+      const t = 0.18 + ((h >> 3) % 1000) / 1000 * 0.82;
+      const r = 4.2 + t * 12.2;
+      const th = arm * (Math.PI * 2 / 3) + t * 2.5 + ((h >> 7) % 97) / 97 * 0.62;
+      const y = (((h >> 11) % 53) / 53 - 0.5) * 1.9 * (1 - t * 0.45);
+      const activity = ch.users.reduce((a,u) => a + u[1], 0);
+      const s = {
+        ch, hue: CH_HUE[ch.key] ?? (h % 360),
+        bx: Math.cos(th) * r, by: y, bz: Math.sin(th) * r,
+        x:0, y:0, z:0,
+        size: 0.20, activity, flare: 0, speak: 0,
+        spin: 0.35 + ((h >> 5) % 100) / 100 * 0.5,
+        planets: ch.users.map((u, j) => ({
+          nick: u[0], hue: HUE[u[0]] ?? (h + j * 37) % 360, you: u[0] === "you",
+          R: 0.52 + 0.235 * j,
+          phase: (j * 2.399 + (h % 7)) % (Math.PI * 2),
+          omega: 0.55 / (1 + j * 0.22),
+          incl: 0.10 + ((j % 3) - 1) * 0.14,
+          yaw: j * 1.15 + (h % 5),
+          size: 0.055, act: u[1], speak: 0, ripple: 0, trail: []
         }))
       };
-      world.activity = ch.users.reduce((a, u) => a + u[1], 0);
-      return world;
+      return s;
     });
-    if (!channels.some(c => c === current)) current = channels[0];
-    // spread the moons of the busiest world a little wider so big systems stay legible
-    for (const w of solar){
-      if (w.moons.length > 5) w.moons.forEach((m, j) => { m.r = 1.7 + 0.34 * j; });
-    }
-    hudCounts();
+    placeStars();
+    if (!net.channels.some(c => c === current)) current = net.channels[0];
+    if (focus && !stars.some(s => s.ch === focus.ch)) focus = null;
+    docs();
   }
-  function hudCounts(){
-    $("#hudNet").textContent = net.name;
-    $("#hudPlanets").textContent = String(solar.length);
-    $("#hudMoons").textContent = String(solar.reduce((a, w) => a + w.moons.length, 0));
-    $("#railfoot").textContent = `${channels.length} channels · ${solar.reduce((a,w)=>a+w.moons.length,0)} people`;
-    $("#chanHead").textContent = net.name + " channels";
-    $("#connLabel").textContent = "connected · " + net.host;
+  let pop = [];                       // faint disc population, so the galaxy reads as populated
+  function makePopulation(){
+    pop = [];
+    const n = gfx.quality === "low" ? 45 : 110;
+    for (let i=0;i<n;i++){
+      const hh = hash("pop" + i);
+      const arm = i % 3, tt = ((hh>>4)%1000)/1000;
+      const rr = 1.6 + tt * 13.5;
+      const th = arm*(Math.PI*2/3) + tt*2.5 + ((hh>>9)%97)/97*0.6;
+      pop.push({ bx: Math.cos(th)*rr, by: (((hh>>13)%53)/53-0.5)*2.0, bz: Math.sin(th)*rr,
+                 sz: 0.5 + ((hh>>21)%30)/30*1.5, a: 0.12 + ((hh>>17)%40)/40*0.22 });
+    }
   }
 
-  /* ----------------------------------------------------------------- camera */
-  let yaw = 0.75, pitch = -0.44, zoom = 1;
-  let dragging = false, lastX = 0, lastY = 0;
-  let W = 0, H = 0, DPR = 1, stars = [];
+  function placeStars(){
+    for (const s of stars){
+      const c = Math.cos(galaxyAngle), sn = Math.sin(galaxyAngle);
+      s.x = s.bx * c - s.bz * sn;
+      s.z = s.bx * sn + s.bz * c;
+      s.y = s.by;
+    }
+  }
+  function docs(){
+    $("#hudGal").textContent = net.name;
+    $("#hudStars").textContent = String(stars.length);
+    $("#hudPlanets").textContent = String(stars.reduce((a,s) => a + s.planets.length, 0));
+    $("#railStars").textContent = stars.length + " stars";
+    $("#railPlanets").textContent = stars.reduce((a,s)=>a+s.planets.length,0) + " planets";
+    $("#connLabel").textContent = "connected · " + net.host;
+    $("#galCount").textContent = NETWORKS.length + " known";
+  }
+
+  /* ============================== camera ============================== */
+  const CAM_D = 34;
+  let W=0,H=0,DPR=1,stars_bg=[];
+  const cam = { yaw:0.72, pitch:-0.52, zoom:1, x:0, y:0, z:0 };
+  const goal = { yaw:0.72, pitch:-0.52, zoom:1, x:0, y:0, z:0 };
 
   function resize(){
     DPR = Math.min(devicePixelRatio || 1, 2);
     const r = $("#stage").getBoundingClientRect();
     W = r.width; H = r.height;
     const c = $("#sky");
-    c.width = Math.floor(W * DPR); c.height = Math.floor(H * DPR);
-    c.getContext("2d").setTransform(DPR, 0, 0, DPR, 0, 0);
-    stars = [];
-    for (let i = 0; i < 260; i++){
-      stars.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.25 + 0.25, a: Math.random()*0.55 + 0.12 });
-    }
+    c.width = Math.max(1, Math.floor(W*DPR)); c.height = Math.max(1, Math.floor(H*DPR));
+    c.getContext("2d").setTransform(DPR,0,0,DPR,0,0);
+    makeBackdrop();
     paint();
   }
-
-  const ctx = () => $("#sky").getContext("2d");
+  function makeBackdrop(){
+    stars_bg = [];
+    const n = gfx.stars === "none" ? 0 : gfx.stars === "sparse" ? 150 : 420;
+    for (let i=0;i<n;i++) stars_bg.push({ x:Math.random()*W, y:Math.random()*H,
+      r:Math.random()*1.3+0.25, a:Math.random()*0.5+0.10, tw:Math.random()*Math.PI*2 });
+  }
 
   function project(p){
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    let x =  p.x*cy - p.z*sy;
-    let z =  p.x*sy + p.z*cy;
-    const cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let y =  p.y*cp - z*sp;
-    z =      p.y*sp + z*cp;
-    const k = CAM_D / Math.max(CAM_D - z, 3);
-    const S = Math.min(W, H) * 0.0385 * zoom;
+    const px = p.x - cam.x, py = p.y - cam.y, pz = p.z - cam.z;
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    let x =  px*cy - pz*sy;
+    let z =  px*sy + pz*cy;
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    let y =  py*cp - z*sp;
+    z =      py*sp + z*cp;
+    const k = CAM_D / Math.max(CAM_D - z, 4);
+    const S = Math.min(W,H) * 0.034 * cam.zoom;
     return { x: W/2 + x*S*k, y: H/2 + y*S*k, z, k, S };
   }
 
-  function worldPos(w){
-    const R = w.R, th = w.theta;
-    return { x: Math.cos(th)*R, y: Math.sin(th)*R*Math.sin(w.incl), z: Math.sin(th)*R*Math.cos(w.incl) };
-  }
-  function moonOffset(m){
-    const a = m.phase;
-    const lx = Math.cos(a)*m.r, lz = Math.sin(a)*m.r;
-    const x1 =  lx*Math.cos(m.yaw) - lz*Math.sin(m.yaw);
-    const z1 =  lx*Math.sin(m.yaw) + lz*Math.cos(m.yaw);
-    const ci = Math.cos(m.incl), si = Math.sin(m.incl);
-    return { x: x1, y: -z1*si, z: z1*ci };          // tilt the moon's own orbit plane
-  }
+  /* ============================== painting ============================== */
+  let hit = [], t0 = 0, hover = null;
+  const ctx = () => $("#sky").getContext("2d");
 
-  /* ------------------------------------------------------------------ paint */
-  let hit = [];
-  let t0 = 0;
+  function simOfPlanet(s, pl){
+    const a = pl.phase, ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
+    const lx = Math.cos(a)*pl.R, lz = Math.sin(a)*pl.R;
+    const x1 =  lx*Math.cos(pl.yaw) - lz*Math.sin(pl.yaw);
+    const z1 =  lx*Math.sin(pl.yaw) + lz*Math.cos(pl.yaw);
+    return { x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci,
+             ox: x1, oy: -z1*si, oz: z1*ci };
+  }
 
   function paint(){
     const g = ctx();
-    const cx = W/2, cy = H/2;
-    g.clearRect(0, 0, W, H);
+    const T = THEMES[gfx.theme] || THEMES.crimson;
+    const lowQ = gfx.quality === "low";
+    const hiQ  = gfx.quality === "high";
 
-    // deep space
-    g.fillStyle = "#040308";
-    g.fillRect(0, 0, W, H);
-    for (const s of stars){
-      g.globalAlpha = s.a; g.fillStyle = "#cfd6ea";
+    g.clearRect(0,0,W,H);
+    g.fillStyle = "#030206"; g.fillRect(0,0,W,H);
+
+    // backdrop stars
+    for (const s of stars_bg){
+      g.globalAlpha = s.a * (gfx.motion === "paused" ? 1 : (0.75 + 0.25*Math.sin(t0*1.6 + s.tw)));
+      g.fillStyle = "#cfd6ea";
       g.beginPath(); g.arc(s.x, s.y, s.r, 0, Math.PI*2); g.fill();
     }
     g.globalAlpha = 1;
 
-    const totalAct = solar.reduce((a, w) => a + w.activity, 0);
-    const totalNorm = Math.min(1, totalAct / 4200);
-
-    // the sun's light spilling into the scene
-    const SUNPX = cx, SUNPY = cy;
-    const sunR = SUNPX ? (1.0 * (Math.min(W,H) * 0.0385 * zoom)) : 40;
-    const bloom = g.createRadialGradient(cx, cy, sunR*0.4, cx, cy, Math.max(W, H)*0.62);
-    bloom.addColorStop(0, "rgba(255,150,50,.20)");
-    bloom.addColorStop(.35, "rgba(200,70,30,.09)");
-    bloom.addColorStop(1, "rgba(5,4,8,0)");
-    g.fillStyle = bloom; g.fillRect(0, 0, W, H);
-
-    // orbit rings
-    g.lineWidth = 1;
-    for (const w of solar){
-      g.beginPath();
-      for (let i = 0; i <= 72; i++){
-        const th = (i/72) * Math.PI * 2;
-        const p = project({ x: Math.cos(th)*w.R, y: Math.sin(th)*w.R*Math.sin(w.incl), z: Math.sin(th)*w.R*Math.cos(w.incl) });
-        if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+    // nebula dust in world space
+    if (gfx.dust === "on"){
+      g.save(); g.globalCompositeOperation = "lighter";
+      const dn = lowQ ? 26 : 60;
+      for (let i=0;i<dn;i++){
+        const hh = hash("dust" + i);
+        const arm = i % 3, tt = ((hh >> 4) % 1000)/1000;
+        const rr = 2.4 + tt * 12.5;
+        const th = arm * (Math.PI*2/3) + tt * 2.5 + ((hh>>9)%97)/97*0.5 + galaxyAngle;
+        const p = project({ x: Math.cos(th)*rr + Math.cos(galaxyAngle)*0, y: (((hh>>13)%53)/53-0.5)*2.2, z: Math.sin(th)*rr });
+        const rad = (10 + ((hh>>17)%40)) * p.k * (cam.zoom*0.55);
+        const col = T.dust[i % 2];
+        const grd = g.createRadialGradient(p.x,p.y,0,p.x,p.y,Math.max(4, rad));
+        grd.addColorStop(0, col); grd.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = grd; g.beginPath(); g.arc(p.x,p.y,Math.max(4,rad),0,Math.PI*2); g.fill();
       }
-      const sel = w.ch === current;
-      g.strokeStyle = sel ? "rgba(255,90,110,.42)" : "rgba(150,120,140,.13)";
-      g.stroke();
+      g.restore();
     }
 
-    // moon orbits for the channel being read
-    const selWorld = solar.find(w => w.ch === current);
-    if (selWorld){
-      const wp = project(worldPos(selWorld));
-      for (const m of selWorld.moons){
-        g.beginPath();
-        for (let i = 0; i <= 40; i++){
-          const a = (i/40) * Math.PI * 2;
-          const lx = Math.cos(a)*m.r, lz = Math.sin(a)*m.r;
-          const x1 =  lx*Math.cos(m.yaw) - lz*Math.sin(m.yaw);
-          const z1 =  lx*Math.sin(m.yaw) + lz*Math.cos(m.yaw);
-          const off = { x:x1, y:-z1*Math.sin(m.incl), z:z1*Math.cos(m.incl) };
-          const p = project({ x: selWorld.R*Math.cos(selWorld.theta) + off.x,
-                              y: selWorld.R*Math.sin(selWorld.theta)*Math.sin(selWorld.incl) + off.y,
-                              z: selWorld.R*Math.sin(selWorld.theta)*Math.cos(selWorld.incl) + off.z });
-          if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
-        }
-        g.strokeStyle = "rgba(255,90,110,.16)";
-        g.stroke();
+    // faint disc population
+    if (gfx.stars !== "none" && pop.length){
+      g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = "#e8e2f2";
+      const c = Math.cos(galaxyAngle), sn = Math.sin(galaxyAngle);
+      for (const q of pop){
+        const p = project({ x: q.bx*c - q.bz*sn, y: q.by, z: q.bx*sn + q.bz*c });
+        g.globalAlpha = q.a;
+        g.beginPath(); g.arc(p.x, p.y, Math.max(1, q.sz * p.k * cam.zoom * 0.5), 0, Math.PI*2); g.fill();
       }
+      g.restore(); g.globalAlpha = 1;
+    }
+
+    // galactic core
+    const core = project({x:0,y:0,z:0});
+    g.save(); g.globalCompositeOperation = "lighter";
+    const cr = Math.max(18, 62 * cam.zoom * core.k);
+    const cg = g.createRadialGradient(core.x, core.y, 0, core.x, core.y, cr*3.2);
+    cg.addColorStop(0, "rgba(255,240,215,.55)");
+    cg.addColorStop(.18, "rgba(255,200,140,.30)");
+    cg.addColorStop(.5, T.disc);
+    cg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = cg; g.beginPath(); g.arc(core.x, core.y, cr*3.2, 0, Math.PI*2); g.fill();
+    g.restore();
+
+    // one projection per star per frame, reused for culling, rings and bodies
+    const margin = 460;
+    const sproj = new Map();
+    for (const s of stars) sproj.set(s, project(s));
+    const offscreen = p => p.x < -margin || p.x > W + margin || p.y < -margin || p.y > H + margin;
+
+    // orbit rings + trails, drawn under the bodies
+    for (const s of stars){
+      const near = s === focus || (focus && Math.hypot(s.x-focus.x, s.z-focus.z) < 3.2);
+      if (gfx.rings === "off" && !near) continue;
+      if (offscreen(sproj.get(s)) && s !== focus) continue;   // a distant ring otherwise arcs across the view
+      renderRings(g, s, near);
     }
 
     // ---- depth-sorted bodies ----
     const items = [];
-    items.push({ kind:"sun", z:0, x:cx, y:cy, r:sunR });
-    for (const w of solar){
-      const wp = project(worldPos(w));
-      items.push({ kind:"world", w, z:wp.z, x:wp.x, y:wp.y, k:wp.k, r:(w.size) * Math.min(W,H)*0.0385*zoom*wp.k });
-      for (const m of w.moons){
-        const off = moonOffset(m);
-        const base = worldPos(w);
-        const mp = project({ x:base.x+off.x, y:base.y+off.y, z:base.z+off.z });
-        items.push({ kind:"moon", w, m, z:mp.z, x:mp.x, y:mp.y, k:mp.k, r:m.size * Math.min(W,H)*0.0385*zoom*mp.k });
+    for (const s of stars){
+      const sp = sproj.get(s);
+      if (offscreen(sp)) continue;
+      items.push({ kind:"star", s, z:sp.z, x:sp.x, y:sp.y, k:sp.k });
+      for (const pl of s.planets){
+        const wp = simOfPlanet(s, pl);
+        const p = project(wp);
+        if (offscreen(p)) continue;
+        items.push({ kind:"planet", s, pl, z:p.z, x:p.x, y:p.y, k:p.k });
       }
     }
     items.sort((a,b) => a.z - b.z);
@@ -603,310 +788,522 @@
     hit = [];
     const labels = [];
     for (const it of items){
-      const depth = Math.max(0.30, Math.min(1, (it.z + 12) / 24 + 0.35));
-      if (it.kind === "sun")      drawSun(g, it, totalNorm, depth);
-      else if (it.kind === "world"){ drawWorld(g, it, depth, selWorld); labels.push(it); }
-      else                        drawMoon(g, it, depth, selWorld);
-      if (it.kind !== "sun") hit.push(it);
+      const depth = clamp((it.z + 20) / 40 + 0.42, 0.22, 1);
+      if (it.kind === "star") drawStar(g, it, depth);
+      else drawPlanet(g, it, depth);
+      hit.push(it);
+      if (it.kind === "star") labels.push(it);
     }
-    drawSunLabel(g, cx, cy, sunR);
 
-    // labels on top, planets always, moons only when their world is being read
-    for (const it of labels){
-      const sel = it.w.ch === current;
-      g.globalAlpha = Math.max(0.45, Math.min(1, (it.z + 12) / 24 + 0.3));
-      g.fillStyle = sel ? "#fff" : "rgba(226,220,232,.82)";
-      g.font = `600 ${Math.max(10, 11.5*it.k)}px ui-monospace,monospace`;
-      g.textAlign = "center";
-      g.fillText(it.w.ch.key, it.x, it.y + it.r + 14*it.k);
-      g.globalAlpha = 1;
-    }
-    if (selWorld){
+    // labels
+    if (gfx.labels !== "off"){
+      const zoomed = cam.zoom > 1.9;
+      for (const it of labels){
+        const sel = it.s.ch === current;
+        const show = gfx.labels === "always" || sel || it === hover || zoomed;
+        if (!show) continue;
+        g.globalAlpha = sel ? 1 : 0.72;
+        g.fillStyle = sel ? "#fff" : "rgba(232,226,240,.86)";
+        g.font = `600 ${Math.max(10, 12*it.k)}px ui-monospace,monospace`;
+        g.textAlign = "center";
+        g.fillText(it.s.ch.key, it.x, it.y + 13*it.k + 10);
+        g.globalAlpha = 1;
+      }
       for (const it of items){
-        if (it.kind !== "moon" || it.w !== selWorld) continue;
-        g.globalAlpha = 0.82;
-        g.fillStyle = "rgba(226,220,232,.78)";
+        if (it.kind !== "planet") continue;
+        const near = it.s === focus || (focus && Math.hypot(it.s.x-focus.x, it.s.z-focus.z) < 3.2);
+        if (!(near || it === hover || cam.zoom > 3.1)) continue;
+        g.globalAlpha = 0.8;
+        g.fillStyle = "rgba(232,226,240,.8)";
         g.font = `500 ${Math.max(9.5, 10*it.k)}px ui-monospace,monospace`;
         g.textAlign = "center";
-        g.fillText(it.m.nick, it.x, it.y + it.r + 11*it.k);
+        g.fillText(it.pl.nick, it.x, it.y + 10*it.k + 8);
         g.globalAlpha = 1;
       }
     }
-    if (hover){
-      const it = hit.find(h => h === hover);
-      if (it){
-        g.fillStyle = "#fff";
-        g.font = "600 11.5px ui-monospace,monospace";
-        g.textAlign = "center";
-        const label = it.kind === "world" ? it.w.ch.key : it.m.nick;
-        g.fillText(label, it.x, it.y - it.r - 8);
+  }
+
+  function renderRings(g, s, near){
+    const mode = gfx.rings;
+    const lowQ = gfx.quality === "low";
+    for (const pl of s.planets){
+      const steps = lowQ ? 28 : 54;
+      g.beginPath();
+      for (let i=0;i<=steps;i++){
+        const a = (i/steps)*Math.PI*2;
+        const ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
+        const lx = Math.cos(a)*pl.R, lz = Math.sin(a)*pl.R;
+        const x1 =  lx*Math.cos(pl.yaw) - lz*Math.sin(pl.yaw);
+        const z1 =  lx*Math.sin(pl.yaw) + lz*Math.cos(pl.yaw);
+        const p = project({ x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci });
+        if (i===0) g.moveTo(p.x,p.y); else g.lineTo(p.x,p.y);
+      }
+      const speaking = pl.speak > 0.02;
+      if (mode === "glow" && !lowQ){
+        g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / ${0.20 + pl.speak*0.5})`
+                                 : "rgba(150,120,150,.11)";
+        g.lineWidth = speaking ? 1.6 : 1;
+      } else if (mode === "dashed"){
+        g.setLineDash([3,5]);
+        g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / .55)` : "rgba(150,120,150,.16)";
+        g.lineWidth = 1;
+      } else {
+        g.strokeStyle = speaking ? `hsla(${pl.hue} 90% 70% / .45)` : "rgba(150,120,150,.14)";
+        g.lineWidth = 1;
+      }
+      g.stroke();
+      g.setLineDash([]);
+
+      // trails
+      if (gfx.trails !== "off" && (near || gfx.trails === "long")){
+        const tr = pl.trail;
+        if (tr.length > 1){
+          g.beginPath();
+          for (let i=0;i<tr.length;i++){
+            const pr = project(tr[i]);
+            if (i===0) g.moveTo(pr.x,pr.y); else g.lineTo(pr.x,pr.y);
+          }
+          g.strokeStyle = `hsla(${pl.hue} 85% 65% / .28)`;
+          g.lineWidth = 1.2; g.stroke();
+        }
+      }
+      // speaking ripple — the ring the planet throws off when it talks
+      if (pl.ripple > 0.01){
+        g.beginPath();
+        for (let i=0;i<=steps;i++){
+          const a = (i/steps)*Math.PI*2;
+          const ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
+          const rr = pl.R * (1 + (1 - pl.ripple) * 0.55);
+          const lx = Math.cos(a)*rr, lz = Math.sin(a)*rr;
+          const x1 =  lx*Math.cos(pl.yaw) - lz*Math.sin(pl.yaw);
+          const z1 =  lx*Math.sin(pl.yaw) + lz*Math.cos(pl.yaw);
+          const p = project({ x: s.x + x1, y: s.y - z1*si, z: s.z + z1*ci });
+          if (i===0) g.moveTo(p.x,p.y); else g.lineTo(p.x,p.y);
+        }
+        g.strokeStyle = `hsla(${pl.hue} 92% 72% / ${0.5 * pl.ripple})`;
+        g.lineWidth = 2; g.stroke();
       }
     }
   }
 
-  function drawSun(g, it, totalNorm, depth){
-    const R = it.r * (1 + 0.035*Math.sin(t0*1.7) + 0.10*totalNorm);
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    const halo = g.createRadialGradient(it.x, it.y, R*0.75, it.x, it.y, R*3.4);
-    halo.addColorStop(0, "rgba(255,168,70,.34)");
-    halo.addColorStop(.45, "rgba(230,90,30,.12)");
-    halo.addColorStop(1, "rgba(120,30,10,0)");
-    g.fillStyle = halo; g.beginPath(); g.arc(it.x, it.y, R*3.4, 0, Math.PI*2); g.fill();
-    g.restore();
+  function drawStar(g, it, depth){
+    const s = it.s;
+    const target = 0.17 + 0.38 * actNorm(s.activity);
+    s.size += (target - s.size) * 0.05;
+    s.flare = Math.max(0, s.flare - 0.014);
+    s.speak = Math.max(0, s.speak - 0.02);
 
-    // prominences
-    g.save();
-    g.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 5; i++){
-      const a = t0*0.35 + i*1.256;
-      const rr = R * (1.16 + 0.10*Math.sin(t0*1.1 + i));
-      g.beginPath();
-      g.arc(it.x, it.y, rr, a - 0.34, a + 0.34);
-      g.strokeStyle = `rgba(255,${140 + i*12},70,${0.16 + 0.10*Math.sin(t0*2 + i)})`;
-      g.lineWidth = R*0.10; g.stroke();
-    }
-    g.restore();
+    const R = Math.max(2.2, s.size * it.k * Math.min(W,H) * 0.034 * cam.zoom);
+    const bright = 1 + s.speak*0.5 + s.flare*0.3;
 
-    const core = g.createRadialGradient(it.x - R*0.28, it.y - R*0.32, R*0.05, it.x, it.y, R);
-    core.addColorStop(0,   "#fffaf0");
-    core.addColorStop(.28, "#ffe08a");
-    core.addColorStop(.58, "#ffab3c");
-    core.addColorStop(.84, "#f06a1e");
-    core.addColorStop(1,   "#a82708");
-    g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = core; g.fill();
-    g.lineWidth = 1.4; g.strokeStyle = "rgba(255,235,190,.55)"; g.stroke();
-  }
-
-  function drawSunLabel(g, cx, cy, R){
-    g.fillStyle = "rgba(255,225,180,.9)";
-    g.font = "600 11.5px ui-monospace,monospace";
-    g.textAlign = "center";
-    g.fillText(net.name.toUpperCase(), cx, cy + R + 16);
-  }
-
-  function drawWorld(g, it, depth, selWorld){
-    const w = it.w, R = it.r;
-    const target = 0.20 + 0.46 * actNorm(w.activity);
-    w.size += (target - w.size) * 0.06;
-    w.flare = Math.max(0, w.flare - 0.012);
-
-    const hue = CH_HUE[w.ch.key] ?? 0;
-    const LX = it.x + (W/2 - it.x) * 0.40;     // highlight faces the sun
-    const LY = it.y + (H/2 - it.y) * 0.40;
-
-    // selection / unread ring
-    if (w.ch === current){
-      g.beginPath(); g.arc(it.x, it.y, R*1.45, 0, Math.PI*2);
-      g.strokeStyle = "rgba(255,90,110,.75)"; g.lineWidth = 1.6; g.stroke();
-      g.beginPath(); g.arc(it.x, it.y, R*1.45, t0*1.4 % (Math.PI*2), (t0*1.4 % (Math.PI*2)) + 0.7);
-      g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.2; g.stroke();
-    } else if (w.ch.unread){
-      g.beginPath(); g.arc(it.x, it.y, R*1.35, 0, Math.PI*2);
-      g.strokeStyle = "rgba(224,32,58,.55)"; g.lineWidth = 1.4; g.stroke();
-    }
-    if (w.flare > 0.02 || it === hover){
-      g.beginPath(); g.arc(it.x, it.y, R*1.7, 0, Math.PI*2);
-      g.strokeStyle = `hsla(${hue} 85% 65% / ${0.18 + w.flare*0.3})`; g.lineWidth = 1.2; g.stroke();
+    if (gfx.glow === "on" && gfx.quality !== "low"){
+      g.save(); g.globalCompositeOperation = "lighter";
+      const halo = g.createRadialGradient(it.x, it.y, R*0.6, it.x, it.y, R*(5 + s.speak*4));
+      halo.addColorStop(0, `hsla(${s.hue} 90% 72% / ${0.30*bright})`);
+      halo.addColorStop(.4, `hsla(${s.hue} 85% 60% / ${0.10*bright})`);
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = halo; g.beginPath(); g.arc(it.x, it.y, R*(5 + s.speak*4), 0, Math.PI*2); g.fill();
+      g.restore();
     }
 
-    g.save();
-    g.globalAlpha = depth;
-    const body = g.createRadialGradient(LX, LY, R*0.06, it.x, it.y, R*1.06);
-    body.addColorStop(0,   `hsl(${hue} 60% 78%)`);
-    body.addColorStop(.35, `hsl(${hue} 62% 52%)`);
-    body.addColorStop(.78, `hsl(${hue} 58% 30%)`);
-    body.addColorStop(1,   `hsl(${hue} 55% 13%)`);
-    g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = body; g.fill();
-
-    // terminator
-    g.beginPath(); g.arc(it.x, it.y, R*0.995, 0, Math.PI*2);
-    g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 1; g.stroke();
-
-    // ---- the icon slot: a placeholder until real channel icons land ----
-    const ir = R * 0.44;
-    g.beginPath(); g.arc(it.x, it.y, ir, 0, Math.PI*2);
-    g.fillStyle = "rgba(8,6,10,.62)"; g.fill();
-    g.beginPath(); g.arc(it.x, it.y, ir, 0, Math.PI*2);
-    g.strokeStyle = `hsla(${hue} 70% 80% / .55)`; g.lineWidth = Math.max(1, R*0.055); g.stroke();
-    g.beginPath();                                     // dash marker
-    g.moveTo(it.x, it.y - ir*0.5); g.lineTo(it.x + ir*0.5, it.y);
-    g.lineTo(it.x, it.y + ir*0.5); g.lineTo(it.x - ir*0.5, it.y); g.closePath();
-    g.fillStyle = `hsla(${hue} 80% 78% / .45)`; g.fill();
-    g.restore();
-
-    if (w.ch.unread){
-      const bx = it.x + R*0.92, by = it.y - R*0.92;
-      g.beginPath(); g.arc(bx, by, 8, 0, Math.PI*2);
-      g.fillStyle = "#e0203a"; g.fill();
-      g.fillStyle = "#fff"; g.font = "600 10px ui-monospace,monospace"; g.textAlign = "center";
-      g.fillText(String(w.ch.unread), bx, by + 3.5);
+    if (it === hover || s.ch === current){
+      g.beginPath(); g.arc(it.x, it.y, R*1.9, 0, Math.PI*2);
+      g.strokeStyle = s.ch === current ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.35)";
+      g.lineWidth = 1.4; g.stroke();
     }
-  }
 
-  function drawMoon(g, it, depth, selWorld){
-    const m = it.m, R = Math.max(1.6, it.r);
-    const target = 0.045 + 0.085 * actNorm(m.act);
-    m.size += (target - m.size) * 0.05;
-    m.flare = Math.max(0, m.flare - 0.02);
-
-    const LX = it.x + (W/2 - it.x) * 0.40;
-    const LY = it.y + (H/2 - it.y) * 0.40;
-    g.save();
-    g.globalAlpha = depth;
-    if (m.flare > 0.02 || it === hover){
+    g.save(); g.globalAlpha = depth;
+    if (R > 3){
+      const body = g.createRadialGradient(it.x - R*0.2, it.y - R*0.22, R*0.06, it.x, it.y, R);
+      body.addColorStop(0, "#ffffff");
+      body.addColorStop(.35, `hsl(${s.hue} 95% ${78 + s.speak*10}%)`);
+      body.addColorStop(.8, `hsl(${s.hue} 85% 55%)`);
+      body.addColorStop(1, `hsl(${s.hue} 70% 30%)`);
+      g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = body; g.fill();
+    } else {
+      g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = `hsl(${s.hue} 90% 70%)`; g.fill();
+    }
+    // star spikes
+    if (R > 5){
       g.globalCompositeOperation = "lighter";
-      const fl = g.createRadialGradient(it.x, it.y, R*0.6, it.x, it.y, R*3.2);
-      fl.addColorStop(0, `hsla(${m.hue} 95% 70% / ${0.30*m.flare + 0.10})`);
-      fl.addColorStop(1, `hsla(${m.hue} 95% 60% / 0)`);
-      g.fillStyle = fl; g.beginPath(); g.arc(it.x, it.y, R*3.2, 0, Math.PI*2); g.fill();
+      const sp = R*(2.1 + (s.speak||0)*1.4);
+      g.strokeStyle = `hsla(${s.hue} 95% 82% / ${0.35*bright})`;
+      g.lineWidth = Math.max(0.8, R*0.09);
+      g.beginPath(); g.moveTo(it.x-sp,it.y); g.lineTo(it.x+sp,it.y); g.moveTo(it.x,it.y-sp); g.lineTo(it.x,it.y+sp); g.stroke();
       g.globalCompositeOperation = "source-over";
     }
-    const body = g.createRadialGradient(LX, LY, R*0.05, it.x, it.y, R);
-    body.addColorStop(0, "#ffffff");
-    body.addColorStop(.4, `hsl(${m.hue} 78% 62%)`);
-    body.addColorStop(1, `hsl(${m.hue} 62% 20%)`);
-    g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = body; g.fill();
-    if (m.you){
-      g.beginPath(); g.arc(it.x, it.y, R*1.9, 0, Math.PI*2);
-      g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.1; g.stroke();
+    g.restore();
+
+    if (s.ch.unread){
+      const bx = it.x + R*1.5, by = it.y - R*1.5;
+      g.beginPath(); g.arc(bx, by, 8, 0, Math.PI*2); g.fillStyle = "#e0203a"; g.fill();
+      g.fillStyle = "#fff"; g.font = "600 10px ui-monospace,monospace"; g.textAlign = "center";
+      g.fillText(String(s.ch.unread), bx, by + 3.5);
+    }
+  }
+
+  function drawPlanet(g, it, depth){
+    const pl = it.pl, s = it.s;
+    const target = 0.040 + 0.080 * actNorm(pl.act);
+    pl.size += (target - pl.size) * 0.05;
+    pl.speak = Math.max(0, pl.speak - 0.022);
+    pl.ripple = Math.max(0, pl.ripple - 0.016);
+
+    const R = Math.max(1.4, pl.size * it.k * Math.min(W,H) * 0.034 * cam.zoom);
+    const lit = pl.speak;
+
+    g.save(); g.globalAlpha = depth;
+    if (pl.speak > 0.02 && gfx.glow === "on" && gfx.quality !== "low"){
+      g.globalCompositeOperation = "lighter";
+      const fl = g.createRadialGradient(it.x, it.y, R*0.5, it.x, it.y, R*(3 + pl.speak*2.4));
+      fl.addColorStop(0, `hsla(${pl.hue} 95% 72% / ${0.42*pl.speak + 0.10})`);
+      fl.addColorStop(1, `hsla(${pl.hue} 95% 60% / 0)`);
+      g.fillStyle = fl; g.beginPath(); g.arc(it.x, it.y, R*(3 + pl.speak*2.4), 0, Math.PI*2); g.fill();
+      g.globalCompositeOperation = "source-over";
+    }
+    if (R > 2.6){
+      const LX = it.x + (W/2 - it.x) * 0.34, LY = it.y + (H/2 - it.y) * 0.34;
+      const body = g.createRadialGradient(LX, LY, R*0.05, it.x, it.y, R);
+      body.addColorStop(0, "#fff");
+      body.addColorStop(.4, `hsl(${pl.hue} 80% ${64 + lit*20}%)`);
+      body.addColorStop(1, `hsl(${pl.hue} 62% 20%)`);
+      g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = body; g.fill();
+    } else {
+      g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2);
+      g.fillStyle = `hsl(${pl.hue} 80% ${62 + lit*20}%)`; g.fill();
+    }
+    if (pl.you){
+      g.beginPath(); g.arc(it.x, it.y, R*2, 0, Math.PI*2);
+      g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.1; g.stroke();
     }
     g.restore();
   }
 
-  /* ------------------------------------------------------------------- step */
-  let last = 0, simAcc = 0;
-  function step(ts){
-    const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
-    last = ts;
-    t0 += dt;
+  /* ============================== simulation ============================== */
+  let last = 0, lastRaf = 0, lastFallback = 0, simAcc = 0, trailAcc = 0;
+  function speed(){ return gfx.motion === "paused" ? 0 : gfx.motion === "slow" ? 0.45 : gfx.motion === "fast" ? 2.1 : 1; }
 
-    if (liveOn){
-      for (const w of solar){
-        w.theta += dt * w.omega;
-        for (const m of w.moons) m.phase += dt * m.omega;
+  // one place that moves the world; painting is optional so a hidden tab can keep up
+  function advance(dt, doPaint){
+    const sp = speed();
+    if (liveOn && sp > 0){
+      galaxyAngle += dt * 0.012 * sp;
+      placeStars();
+      for (const s of stars){
+        for (const pl of s.planets){
+          pl.phase += dt * pl.omega * sp;
+          pl.speak = Math.max(0, pl.speak - dt*0.35);
+          pl.ripple = Math.max(0, pl.ripple - dt*0.32);
+        }
       }
-      simulate(dt);
+      trailAcc += dt;
+      if (gfx.trails !== "off" && trailAcc > 0.10){
+        trailAcc = 0;
+        const cap = gfx.trails === "long" ? 34 : 16;
+        for (const s of stars){
+          if (!(s === focus || gfx.trails === "long")) continue;
+          for (const pl of s.planets){
+            const wp = simOfPlanet(s, pl);
+            pl.trail.push({ x:wp.x, y:wp.y, z:wp.z });
+            while (pl.trail.length > cap) pl.trail.shift();
+          }
+        }
+      }
+      simulate(dt * sp);
     }
-    paint();
+    const k = 1 - Math.exp(-6.5*dt);
+    if (viewMode === "follow" && focus){ goal.x = focus.x; goal.y = focus.y; goal.z = focus.z; }
+    cam.x += (goal.x - cam.x)*k; cam.y += (goal.y - cam.y)*k; cam.z += (goal.z - cam.z)*k;
+    cam.zoom += (goal.zoom - cam.zoom)*k;
+    cam.yaw += (goal.yaw - cam.yaw)*k*0.6;
+    cam.pitch += (goal.pitch - cam.pitch)*k*0.6;
+    if (doPaint) paint();
+  }
+
+  function step(ts){
+    const dt = Math.min(0.05, last ? (ts - last)/1000 : 0.016);
+    last = ts; lastRaf = performance.now(); t0 += dt;
+    advance(dt, true);
     requestAnimationFrame(step);
   }
+
+  // A chat client must keep receiving while its tab is hidden, and browsers stop rAF there,
+  // so drive the world on a timer whenever the render loop has gone quiet.
+  setInterval(() => {
+    const now = performance.now();
+    if (now - lastRaf < 800) { lastFallback = now; return; }
+    const dt = Math.min(1.0, lastFallback ? (now - lastFallback)/1000 : 0.5);
+    lastFallback = now;
+    t0 += dt;
+    advance(dt, false);
+  }, 400);
+
   function simulate(dt){
     simAcc += dt;
     if (simAcc < 0.5) return;
     simAcc = 0;
-    if (!solar.length) return;
-    const w = solar[Math.floor(Math.random() * solar.length)];
-    if (!w.moons.length) return;
-    const m = w.moons[Math.floor(Math.random() * w.moons.length)];
-    m.act = Math.min(400, m.act + 14 + Math.random()*26);
-    w.activity = Math.min(1400, w.activity + 20 + Math.random()*40);
-    m.flare = 1; w.flare = Math.min(1, w.flare + 0.7);
-    liveNick = m.nick;
-    $("#hudLive").textContent = m.nick;
-    if (w.ch === current && Math.random() < 0.55){
-      const now = new Date();
-      const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-      const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
-      addRow(t, m.nick, line, false);
-      (HISTORY[w.ch.key] = HISTORY[w.ch.key] ?? []).push([t, m.nick, line]);
-    } else if (w.ch !== current){
-      w.ch.unread = (w.ch.unread || 0) + 1;
-      renderRail();
-    }
-    for (const s of solar){
-      for (const mm of s.moons) mm.act *= 0.9992;
-      s.activity *= 0.9994; s.flare *= 0.95;
+    if (!stars.length) return;
+    // pick a star weighted by how busy it is, then a planet weighted the same way
+    const totalS = stars.reduce((a,s) => a + s.activity + 20, 0);
+    let r = Math.random() * totalS, star = stars[0];
+    for (const s of stars){ r -= (s.activity + 20); if (r <= 0){ star = s; break; } }
+    if (!star.planets.length) return;
+    const totalP = star.planets.reduce((a,p) => a + p.act + 10, 0);
+    let r2 = Math.random() * totalP, pl = star.planets[0];
+    for (const p of star.planets){ r2 -= (p.act + 10); if (r2 <= 0){ pl = p; break; } }
+
+    speak(star, pl);
+    for (const s of stars){
+      s.activity *= 0.9992; s.flare *= 0.96;
+      for (const p of s.planets) p.act *= 0.9990;
     }
   }
 
-  /* ----------------------------------------------------------------- render */
-  function renderNets(){
-    $("#netList").replaceChildren(...NETWORKS.map(n => {
-      const b = document.createElement("button");
-      b.className = "net" + (n.id === net.id ? " active" : "");
-      b.innerHTML = `<span class="dot"></span>${n.name}`;
-      b.onclick = () => { net = n; buildSystem(); renderNets(); renderRail(); select(current); };
-      return b;
-    }));
+  // one event, two views: the planet reacts and (if you are reading that channel) the chat gains a line
+  function speak(star, pl){
+    pl.act = Math.min(400, pl.act + 16 + Math.random()*30);
+    pl.speak = 1; pl.ripple = 1;
+    star.activity = Math.min(1500, star.activity + 22 + Math.random()*45);
+    star.speak = 1; star.flare = Math.min(1, star.flare + 0.6);
+    liveNick = pl.nick;
+    $("#hudLive").textContent = pl.nick;
+    if (star.ch === current){
+      const now = new Date();
+      const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+      const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
+      pushLine(t, pl.nick, line, false);
+    } else {
+      star.ch.unread = (star.ch.unread || 0) + 1;
+      renderSystems();
+    }
+    renderPeople();
   }
-  function renderRail(){
-    const mk = ch => {
-      const b = document.createElement("button");
-      b.className = "chan" + (ch === current ? " active" : "");
-      b.innerHTML = `<span class="hash">#</span><span>${ch.key.slice(1)}</span>` +
-        (ch.unread ? `<span class="badge">${ch.unread}</span>`
-                   : `<span style="color:var(--dim);font-family:var(--mono);font-size:10.5px">${ch.users.length}</span>`);
-      b.onclick = () => select(ch);
-      return b;
-    };
-    $("#chanList").replaceChildren(...channels.map(mk));
+
+  /* ============================== chat ============================== */
+  function pushLine(t, nick, text, me){
+    (HISTORY[current.key] = HISTORY[current.key] ?? []).push([t, nick, text]);
+    addRow(t, nick, text, me);
   }
-  function renderLog(){
+  function addRow(t, nick, text, me){
     const log = $("#log");
-    log.replaceChildren();
-    for (const [t, nick, text] of (HISTORY[current.key] ?? [])) addRow(t, nick, text, false, log);
-    log.scrollTop = log.scrollHeight;
-  }
-  function addRow(t, nick, text, me, into){
-    const log = into || $("#log");
+    const prev = log.lastElementChild;
     const row = document.createElement("div");
     row.className = "row" + (me ? " me" : "");
-    row.dataset.nick = nick;
-    row.innerHTML = `<span class="t">${t}</span><span class="m"><span class="nick" style="color:hsl(${HUE[nick] ?? 0} 75% 68%)">${nick}</span> ${text.replace(/</g,"&lt;")}</span>`;
+    row.dataset.nick = nick; row.dataset.t = t;
+    row.innerHTML =
+      `<span class="av" style="background:hsl(${HUE[nick] ?? 200} 80% 60%)"></span>` +
+      `<span class="t">${t}</span>` +
+      `<span class="m"><span class="nick" style="color:hsl(${HUE[nick] ?? 0} 75% 68%)">${escapeHtml(nick)}</span> ${escapeHtml(text)}</span>`;
     log.appendChild(row);
+    if (chatPrefs.merge && prev && prev.dataset.nick === nick && prev.dataset.t === t &&
+        !prev.classList.contains("sys") && !prev.classList.contains("ai")) row.classList.add("cont");
     log.scrollTop = log.scrollHeight;
     return row;
   }
+  const escapeHtml = s => String(s).replace(/[&<>]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[c]));
   function addSystem(text){
     const log = $("#log");
     const row = document.createElement("div");
     row.className = "row sys";
-    row.innerHTML = `<span class="m">${text}</span>`;
+    row.innerHTML = `<span class="m">${escapeHtml(text)}</span>`;
     log.appendChild(row); log.scrollTop = log.scrollHeight;
   }
   function addAi(text){
     const log = $("#log");
     const row = document.createElement("div");
     row.className = "row ai";
-    row.innerHTML = `<span class="t" style="color:var(--accent-dim)">ai</span><span class="m"><span class="tag">assistant</span>${text}</span>`;
+    row.innerHTML = `<span class="t"></span><span class="m"><span class="tag">assistant</span>${escapeHtml(text)}</span>`;
     log.appendChild(row); log.scrollTop = log.scrollHeight;
   }
   function flashNick(nick){
     const log = $("#log");
     const rows = [...log.querySelectorAll(".row")].filter(r => r.dataset.nick === nick);
-    if (!rows.length) return;
+    if (!rows.length){ toast("no lines from " + nick + " in this channel's history"); return; }
     rows.forEach(r => { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); });
     const target = rows[rows.length-1];
     log.scrollTop = Math.max(0, target.offsetTop - log.clientHeight/2);
   }
+  let toastTimer = 0;
+  function toast(msg){
+    const el = $("#toast");
+    el.textContent = msg; el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 2600);
+  }
+
+  function renderGalaxies(){
+    $("#galList").replaceChildren(...NETWORKS.map(n => {
+      const b = document.createElement("button");
+      b.className = "gal" + (n.id === net.id ? " active" : "");
+      b.innerHTML = `<span class="glom"></span><span><span class="gname">${n.name}</span>` +
+                    `<span class="gsub">${n.channels.length} stars · ${n.channels.reduce((a,c)=>a+c.users.length,0)} planets</span></span>`;
+      b.onclick = () => { net = n; focus = null; viewMode = "galaxy"; syncViewSeg(); buildGalaxy(); renderGalaxies(); renderSystems(); select(current); resetCam(); };
+      return b;
+    }));
+  }
+  function renderSystems(){
+    const max = Math.max(1, ...stars.map(s => s.activity));
+    $("#sysList").replaceChildren(...stars.map(s => {
+      const b = document.createElement("button");
+      b.className = "sys" + (s.ch === current ? " active" : "");
+      const pct = Math.round((s.activity / max) * 100);
+      b.innerHTML =
+        `<span class="star" style="background:radial-gradient(circle at 40% 35%,#fff,hsl(${s.hue} 90% 68%) 45%,hsl(${s.hue} 80% 34%));box-shadow:0 0 ${6+pct*0.10}px hsla(${s.hue} 90% 65% / .75)"></span>` +
+        `<span><span class="nm">${s.ch.key.slice(1)}</span>` +
+        `<span class="row2"><span class="bar"><i style="width:${pct}%"></i></span><span class="cnt">${s.planets.length}</span>` +
+        (s.ch.unread ? `<span class="badge">${s.ch.unread}</span>` : ``) + `</span></span>`;
+      b.onclick = () => { select(s.ch); focusStar(s, true); };
+      return b;
+    }));
+  }
+  function renderPeople(){
+    const s = stars.find(x => x.ch === current);
+    $("#peopleChan").textContent = current ? current.key : "—";
+    if (!s){ $("#peopleList").replaceChildren(); return; }
+    const max = Math.max(1, ...s.planets.map(p => p.act));
+    const sorted = [...s.planets].sort((a,b) => b.act - a.act);
+    $("#peopleList").replaceChildren(...sorted.map(p => {
+      const b = document.createElement("button");
+      b.className = "person" + (p.you ? " you" : "");
+      b.innerHTML = `<span class="pd" style="background:hsl(${p.hue} 80% 60%);box-shadow:0 0 8px hsla(${p.hue} 85% 60% / .7)"></span>` +
+                    `<span class="pn">${escapeHtml(p.nick)}</span>` +
+                    `<span class="pv">${Math.round(p.act)}${p.you ? " · you" : ""}</span>`;
+      b.onclick = () => { flashNick(p.nick); p.speak = 1; p.ripple = 1; s.speak = 1; focusStar(s, false); };
+      return b;
+    }));
+  }
+  function renderLog(){
+    if (!current) return;
+    const log = $("#log");
+    log.replaceChildren();
+    for (const [t, nick, text] of (HISTORY[current.key] ?? [])) addRow(t, nick, text, false);
+    log.scrollTop = log.scrollHeight;
+  }
   function select(ch){
-    current = ch;
-    ch.unread = 0;
+    if (!ch) return;
+    current = ch; ch.unread = 0;
     $("#talkName").textContent = ch.key;
     $("#talkTopic").textContent = ch.topic;
-    $("#hudChan") && ($("#hudChan").textContent = ch.key);
     $("#input").placeholder = `Message ${ch.key}  (Enter to send)`;
     $("#aiSummary").replaceChildren(...(SUMMARIES[ch.key] ?? ["Nothing to summarise yet."]).map(s => {
       const li = document.createElement("li"); li.textContent = s; return li;
     }));
-    $("#aiActs").replaceChildren(...(ACTIONS[ch.key] ?? [["Catch me up","log"]]).map(([label]) => {
+    $("#aiActs").replaceChildren(...(ACTIONS[ch.key] ?? [["Catch me up","log"],["Find the busy topics","search"]]).map(([label]) => {
       const b = document.createElement("button");
       b.className = "act"; b.type = "button";
       b.innerHTML = `<span>${label}</span><span class="arrow">→</span>`;
-      b.onclick = () => { addAi(`Working on “${label}”…`); setTimeout(() => addAi(demoAnswer(label)), 620); };
+      b.onclick = () => { addAi(`Working on “${label}”…`); setTimeout(() => addAi(demoAnswer(label)), 600); };
       return b;
     }));
-    renderRail(); renderLog();
+    renderSystems(); renderLog(); renderPeople();
   }
 
-  /* -------------------------------------------------------------------- ai */
+  /* ============================== camera views ============================== */
+  function resetCam(){
+    goal.x = 0; goal.y = 0; goal.z = 0; goal.zoom = 1;
+    goal.yaw = 0.72; goal.pitch = -0.52;
+  }
+  function focusStar(s, zoomIn){
+    focus = s;
+    goal.x = s.x; goal.y = s.y; goal.z = s.z;
+    goal.zoom = zoomIn ? 4.2 : Math.max(goal.zoom, 2.6);
+    goal.pitch = -0.34;
+    if (viewMode === "galaxy"){ viewMode = "focus"; syncViewSeg(); }
+  }
+  function syncViewSeg(){
+    $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === viewMode));
+  }
+  $$("#viewSeg button").forEach(b => b.onclick = () => {
+    viewMode = b.dataset.v;
+    if (viewMode === "galaxy"){ focus = null; resetCam(); }
+    else {
+      const s = stars.find(x => x.ch === current) || stars[0];
+      focus = s;
+      goal.zoom = 4.2; goal.pitch = -0.34;
+      if (viewMode === "focus"){ goal.x = s.x; goal.y = s.y; goal.z = s.z; }
+      else toast("follow — the camera will track " + s.ch.key + " as the galaxy turns");
+    }
+    syncViewSeg();
+  });
+
+  /* ============================== chat view options ============================== */
+  function applyChatPrefs(){
+    const log = $("#log");
+    log.className = "log mode-" + chatPrefs.layout +
+      (chatPrefs.time ? "" : " hide-time") + " fs-" + chatPrefs.size;
+    $$("#segLayout button").forEach(b => b.classList.toggle("on", b.dataset.l === chatPrefs.layout));
+    $$("#segSize button").forEach(b => b.classList.toggle("on", b.dataset.s === chatPrefs.size));
+    $$("#segMeta button").forEach(b => {
+      const on = b.dataset.m === "time" ? chatPrefs.time : chatPrefs.merge;
+      b.classList.toggle("on", on);
+    });
+    $("#body").classList.toggle("wide", chatPrefs.wide);
+    $("#wideToggle").setAttribute("aria-pressed", String(chatPrefs.wide));
+    if (chatPrefs.layout !== "cards") renderLog();
+    savePrefs();
+  }
+  $$("#segLayout button").forEach(b => b.onclick = () => { chatPrefs.layout = b.dataset.l; applyChatPrefs(); });
+  $$("#segSize button").forEach(b => b.onclick = () => { chatPrefs.size = b.dataset.s; applyChatPrefs(); });
+  $$("#segMeta button").forEach(b => b.onclick = () => {
+    if (b.dataset.m === "time") chatPrefs.time = !chatPrefs.time; else chatPrefs.merge = !chatPrefs.merge;
+    applyChatPrefs(); if (chatPrefs.merge) renderLog();
+  });
+  $("#wideToggle").onclick = () => { chatPrefs.wide = !chatPrefs.wide; applyChatPrefs(); resize(); };
+
+  /* ============================== tabs ============================== */
+  $$("#tabs button").forEach(b => b.onclick = () => {
+    $$("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+    $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-" + b.dataset.t));
+  });
+
+  /* ============================== graphics modal ============================== */
+  const OPTS = [
+    ["rings","optRings",[["glow","Glow"],["plain","Plain"],["dashed","Dashed"],["off","Off"]]],
+    ["motion","optMotion",[["paused","Paused"],["slow","Slow"],["normal","Normal"],["fast","Fast"]]],
+    ["stars","optStars",[["none","None"],["sparse","Sparse"],["dense","Dense"]]],
+    ["dust","optDust",[["on","On"],["off","Off"]]],
+    ["glow","optGlow",[["on","On"],["off","Off"]]],
+    ["trails","optTrails",[["off","Off"],["short","Short"],["long","Long"]]],
+    ["labels","optLabels",[["always","Always"],["hover","Hover"],["off","Off"]]],
+    ["quality","optQuality",[["low","Low"],["medium","Medium"],["high","High"]]],
+  ];
+  function renderGfx(){
+    $("#themes").replaceChildren(...Object.entries(THEMES).map(([id,t]) => {
+      const b = document.createElement("button");
+      b.className = "swatch" + (gfx.theme === id ? " on" : "");
+      b.style.background = `radial-gradient(circle at 35% 30%, ${t.soft}, ${t.accent} 55%, #12080f)`;
+      b.innerHTML = `<span>${t.label}</span>`;
+      b.onclick = () => { gfx.theme = id; applyTheme(); renderGfx(); savePrefs(); };
+      return b;
+    }));
+    for (const [key, el, choices] of OPTS){
+      $(("#" + el)).replaceChildren(...choices.map(([v,label]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.setAttribute("aria-pressed", String(gfx[key] === v)); b.textContent = label;
+        b.onclick = () => {
+          gfx[key] = v;
+          if (key === "stars") makeBackdrop();
+          if (key === "quality"){ makePopulation(); makeBackdrop(); }
+          renderGfx(); savePrefs();
+        };
+        return b;
+      }));
+    }
+  }
+  const openGfx = () => { $("#gfxScrim").classList.add("show"); renderGfx(); };
+  $("#openGfx").onclick = openGfx;
+  $("#quickGfx").onclick = openGfx;
+  $("#gfxClose").onclick = $("#gfxDone").onclick = () => $("#gfxScrim").classList.remove("show");
+  $("#gfxScrim").addEventListener("click", e => { if (e.target === $("#gfxScrim")) $("#gfxScrim").classList.remove("show"); });
+  $("#gfxReset").onclick = () => { gfx = Object.assign({}, DEFAULTS); applyTheme(); makePopulation(); makeBackdrop(); renderGfx(); savePrefs(); };
+
+  /* ============================== ai panel ============================== */
   let cfg = { provider:"openrouter", model:MODELS.openrouter[0], key:"", enabled:false };
   const hasKey = () => cfg.key.trim().length > 0;
   function aiStatus(){
     const el = $("#aiStatus");
     if (!hasKey()){ el.textContent = "local · demo"; el.style.color = "var(--dim)"; }
-    else { el.textContent = `${cfg.provider} · ${cfg.model.split("/").pop()}`; el.style.color = "var(--accent-soft)"; }
+    else { el.textContent = cfg.provider + " · " + cfg.model.split("/").pop(); el.style.color = "var(--accent-soft)"; }
     $("#aiMeta").textContent = hasKey() ? `last 50 messages · ${cfg.model}` : "last 50 messages · built-in demo summariser";
     $("#aiNoKey").style.display = hasKey() ? "none" : "flex";
   }
@@ -914,39 +1311,28 @@
     const p = prompt.toLowerCase();
     if (p.includes("summar") || p.includes("catch")) return (SUMMARIES[current.key] ?? []).join(" ");
     if (p.includes("reply") || p.includes("draft"))
-      return `Draft for ${current.key}: “the solar system view is the part people screenshot — size-equals-activity is the thing it explains that a channel list cannot.”`;
+      return `Draft for ${current.key}: “the galaxy is the server, the stars are the channels, the planets are the people — and the size of everything is how much it is actually used.”`;
     if (p.includes("explain"))
       return "Short version: if the Blood UI stack holds up on Windows the whole client is one language. If it does not, the socket and protocol layer stays Blood and only the window falls back to Rust.";
-    if (p.includes("search"))
-      return `3 matches for that in ${current.key}: the client concept, the renderer question, and the no-install build.`;
+    if (p.includes("search")) return `3 matches for that in ${current.key}: the concept, the renderer question, and the no-install build.`;
     return `On ${current.key}: ${(SUMMARIES[current.key] ?? ["nothing yet"])[0]} (demo answer — no key set, so nothing left this machine)`;
   }
-
-  /* ------------------------------------------------------------------ wire */
-  $("#liveToggle").onclick = e => {
-    liveOn = !liveOn;
-    e.currentTarget.setAttribute("aria-pressed", String(liveOn));
-  };
-  $("#aiToggle").onclick = e => {
-    const on = $("#body").classList.toggle("ai-open");
-    e.currentTarget.setAttribute("aria-pressed", String(on));
-    cfg.enabled = on;
-    resize();
-  };
-  $("#openSettings").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
-  $("#closeModal").onclick = $("#cancelBtn").onclick = () => $("#scrim").classList.remove("show");
-  $("#scrim").addEventListener("click", e => { if (e.target === $("#scrim")) $("#scrim").classList.remove("show"); });
-  addEventListener("keydown", e => { if (e.key === "Escape") $("#scrim").classList.remove("show"); });
   function syncModal(){
-    document.querySelectorAll("#providers button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === cfg.provider)));
+    $$("#providers button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === cfg.provider)));
     $("#keyField").value = cfg.key;
     $("#modelSel").replaceChildren(...MODELS[cfg.provider].map(m => new Option(m, m)));
     $("#modelSel").value = cfg.model;
-    $("#aiEnableLine").classList.toggle("on", cfg.enabled);
     $("#testOut").className = "testout";
     $("#testOut").textContent = hasKey() ? "key present — run a test" : "no key entered — the panel uses the built-in demo summariser";
   }
-  document.querySelectorAll("#providers button").forEach(b => b.onclick = () => {
+  $("#openSettings").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
+  $("#closeModal").onclick = $("#cancelBtn").onclick = () => $("#scrim").classList.remove("show");
+  $("#scrim").addEventListener("click", e => { if (e.target === $("#scrim")) $("#scrim").classList.remove("show"); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    $("#scrim").classList.remove("show"); $("#gfxScrim").classList.remove("show");
+  });
+  $$("#providers button").forEach(b => b.onclick = () => {
     cfg.provider = b.dataset.p; cfg.model = MODELS[cfg.provider][0]; cfg.key = "";
     syncModal(); $("#testOut").textContent = "provider changed — enter a key for it";
   });
@@ -962,28 +1348,22 @@
     $("#testOut").textContent = "key cleared — back to the demo summariser";
   };
   $("#modelSel").onchange = e => { cfg.model = e.target.value; };
-  $("#aiEnableLine").onclick = () => {
-    cfg.enabled = !cfg.enabled;
-    $("#aiEnableLine").classList.toggle("on", cfg.enabled);
-  };
   $("#testBtn").onclick = () => {
     const out = $("#testOut");
     if (!hasKey()){ out.className = "testout"; out.textContent = "no key entered — nothing to test"; return; }
     out.className = "testout"; out.textContent = `testing ${cfg.provider} · ${cfg.model} …`;
-    setTimeout(() => {
-      out.className = "testout ok";
-      out.textContent = `ok — ${cfg.model} answered in 412 ms (prototype: no request was actually sent)`;
-    }, 700);
+    setTimeout(() => { out.className = "testout ok";
+      out.textContent = `ok — ${cfg.model} answered in 412 ms (prototype: no request was actually sent)`; }, 700);
   };
   $("#saveBtn").onclick = () => {
     cfg.enabled = true;
-    $("#body").classList.add("ai-open");
-    $("#aiToggle").setAttribute("aria-pressed", "true");
     $("#scrim").classList.remove("show");
-    aiStatus(); resize();
+    aiStatus();
+    $$("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.t === "ai"));
+    $$(".pane").forEach(p => p.classList.toggle("on", p.id === "pane-ai"));
     addSystem(hasKey()
       ? `AI assistant enabled — ${cfg.provider} · ${cfg.model}. The key stays in memory for this session only.`
-      : "AI assistant enabled — running the built-in demo summariser. Add a key in Settings for real model answers.");
+      : "AI assistant enabled — running the built-in demo summariser. Add a key in AI settings for real answers.");
   };
   $("#aiNoKeyBtn").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
   const askRun = () => {
@@ -993,47 +1373,50 @@
   };
   $("#aiAskBtn").onclick = askRun;
   $("#aiAsk").addEventListener("keydown", e => { if (e.key === "Enter") askRun(); });
+
+  /* ============================== composing ============================== */
   $("#composer").onsubmit = e => {
     e.preventDefault();
     const v = $("#input").value.trim();
     if (!v) return;
     const now = new Date();
     const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-    addRow(t, "you", v, true);
-    (HISTORY[current.key] = HISTORY[current.key] ?? []).push([t, "you", v]);
+    pushLine(t, "you", v, true);
     $("#input").value = "";
-    const w = solar.find(s => s.ch === current);
-    if (w && w.moons.length){
-      const m = w.moons[Math.floor(Math.random()*w.moons.length)];
-      m.flare = 1; w.flare = 1;
-      const reply = (SPEAKERS_OF(w))[Math.floor(Math.random()* Math.max(1, w.moons.length - (w.moons.some(x=>x.you)?1:0)))];
-      setTimeout(() => {
-        const t2 = new Date();
-        const tt = String(t2.getHours()).padStart(2,"0") + ":" + String(t2.getMinutes()).padStart(2,"0");
-        const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
-        addRow(tt, reply.nick, line, false);
-        (HISTORY[current.key] = HISTORY[current.key] ?? []).push([tt, reply.nick, line]);
-        reply.flare = 1; w.activity += 30;
-        liveNick = reply.nick; $("#hudLive").textContent = reply.nick;
-      }, 900 + Math.random()*900);
-    }
+    const s = stars.find(x => x.ch === current);
+    if (!s) return;
+    const me = s.planets.find(p => p.you);
+    // you talk too: your own planet reacts
+    if (me){ me.act += 40; me.speak = 1; me.ripple = 1; }
+    s.activity += 45; s.speak = 1;
+    const pool = s.planets.filter(p => !p.you);
+    renderPeople();
+    if (!pool.length) return;
+    const who = pool[Math.floor(Math.random()*pool.length)];
+    setTimeout(() => {
+      const t2 = new Date();
+      const tt = String(t2.getHours()).padStart(2,"0") + ":" + String(t2.getMinutes()).padStart(2,"0");
+      const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
+      pushLine(tt, who.nick, line, false);
+      who.speak = 1; who.ripple = 1; who.act += 30; s.speak = 1;
+      liveNick = who.nick; $("#hudLive").textContent = who.nick;
+      renderPeople();
+    }, 800 + Math.random()*900);
   };
-  function SPEAKERS_OF(w){
-    const pool = w.moons.filter(m => !m.you);
-    return pool.length ? pool : w.moons;
-  }
   $("#input").addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#composer").requestSubmit(); }
   });
 
-  /* --------------------------------------------------------------- camera IO */
+  /* ============================== pointer ============================== */
   const sky = $("#sky"), tip = $("#tip");
-  let hover = null;
-  function pick(mx, my){
+  let dragging = false, lastX = 0, lastY = 0, moved = 0;
+  function pick(mx,my){
     let best = null, bestD = 1e9;
     for (const it of hit){
-      const d = Math.hypot(it.x - mx, it.y - my);
-      if (d <= Math.max(10, it.r + 6) && d < bestD){ best = it; bestD = d; }
+      const R = it.kind === "star" ? Math.max(9, it.s.size * it.k * Math.min(W,H) * 0.034 * cam.zoom + 6)
+                                    : Math.max(8, it.pl.size * it.k * Math.min(W,H) * 0.034 * cam.zoom + 7);
+      const d = Math.hypot(it.x-mx, it.y-my);
+      if (d <= R && d < bestD){ best = it; bestD = d; }
     }
     return best;
   }
@@ -1041,59 +1424,63 @@
     const r = sky.getBoundingClientRect();
     const mx = e.clientX - r.left, my = e.clientY - r.top;
     if (dragging){
-      yaw   += (e.clientX - lastX) * 0.006;
-      pitch  = Math.max(-1.35, Math.min(0.55, pitch + (e.clientY - lastY) * 0.005));
+      goal.yaw   += (e.clientX - lastX) * 0.006;
+      goal.pitch  = clamp(goal.pitch + (e.clientY - lastY) * 0.005, -1.35, 0.7);
+      cam.yaw += (goal.yaw - cam.yaw) * 0.5; cam.pitch += (goal.pitch - cam.pitch) * 0.5;
       lastX = e.clientX; lastY = e.clientY;
+      moved += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
       return;
     }
-    hover = pick(mx, my);
+    hover = pick(mx,my);
     if (hover){
       let html;
-      if (hover.kind === "world"){
-        html = `<b>${hover.w.ch.key}</b> · ${hover.w.moons.length} in here · activity ${Math.round(hover.w.activity)}<br>` +
-               `<span style="color:var(--dim)">${hover.w.ch.topic}</span>`;
+      if (hover.kind === "star"){
+        html = `<b>${hover.s.ch.key}</b> <span class="sm">· a star · ${hover.s.planets.length} planets · activity ${Math.round(hover.s.activity)}</span>` +
+               `<br><span class="sm">${escapeHtml(hover.s.ch.topic)}</span>`;
       } else {
-        html = `<b>${hover.m.nick}</b> in ${hover.w.ch.key} · activity ${Math.round(hover.m.act)}`;
+        html = `<b>${escapeHtml(hover.pl.nick)}</b> <span class="sm">· a planet of ${hover.s.ch.key} · activity ${Math.round(hover.pl.act)}</span>`;
       }
       tip.innerHTML = html;
       tip.style.display = "block";
-      const tw = tip.offsetWidth, th = tip.offsetHeight;
-      tip.style.left = Math.min(W - tw - 8, mx + 14) + "px";
-      tip.style.top  = Math.min(H - th - 8, my + 14) + "px";
+      tip.style.left = Math.min(W - tip.offsetWidth - 8, mx + 14) + "px";
+      tip.style.top  = Math.min(H - tip.offsetHeight - 8, my + 14) + "px";
     } else tip.style.display = "none";
   });
   sky.addEventListener("pointerleave", () => { tip.style.display = "none"; hover = null; });
   sky.addEventListener("pointerdown", e => {
-    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
     sky.classList.add("dragging"); try { sky.setPointerCapture(e.pointerId); } catch(_){}
   });
   sky.addEventListener("pointerup", e => {
-    sky.classList.remove("dragging");
+    sky.classList.remove("dragging"); dragging = false;
     try { sky.releasePointerCapture(e.pointerId); } catch(_){}
     const r = sky.getBoundingClientRect();
     const it = pick(e.clientX - r.left, e.clientY - r.top);
-    const moved = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-    dragging = false;
-    if (it && moved < 5){
-      if (it.kind === "world" && it.w.ch !== current) select(it.w.ch);
-      else if (it.kind === "moon") flashNick(it.m.nick);
+    if (!it || moved > 6) return;
+    if (it.kind === "star"){
+      if (it.s.ch === current) focusStar(it.s, true);
+      else { select(it.s.ch); focusStar(it.s, true); }
+    } else {
+      flashNick(it.pl.nick);
+      it.pl.speak = 1; it.pl.ripple = 1; it.s.speak = 1;
     }
   });
   sky.addEventListener("wheel", e => {
     e.preventDefault();
-    zoom = Math.max(0.55, Math.min(2.6, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    goal.zoom = clamp(goal.zoom * (e.deltaY > 0 ? 0.90 : 1.11), 0.35, 9);
+    cam.zoom += (goal.zoom - cam.zoom) * 0.35;
   }, { passive:false });
-  $("#zIn").onclick  = () => { zoom = Math.min(2.6, zoom * 1.16); };
-  $("#zOut").onclick = () => { zoom = Math.max(0.55, zoom / 1.16); };
-  $("#zReset").onclick = () => { yaw = 0.75; pitch = -0.44; zoom = 1; };
+  $("#zIn").onclick  = () => { goal.zoom = clamp(goal.zoom*1.18, 0.35, 9); };
+  $("#zOut").onclick = () => { goal.zoom = clamp(goal.zoom/1.18, 0.35, 9); };
+  $("#zReset").onclick = () => { focus = null; viewMode = "galaxy"; syncViewSeg(); resetCam(); };
+  $("#liveToggle").onclick = e => { liveOn = !liveOn; e.currentTarget.setAttribute("aria-pressed", String(liveOn)); };
 
-  /* ------------------------------------------------------------------ boot */
+  /* ============================== boot ============================== */
   addEventListener("resize", resize);
-  renderNets();
-  buildSystem();
-  renderRail();
-  select(channels[0]);
-  aiStatus();
+  applyTheme(); applyChatPrefs(); makePopulation();
+  renderGalaxies(); buildGalaxy(); renderSystems(); renderGalaxies();
+  select(net.channels[0]);
+  aiStatus(); syncViewSeg();
   resize();
   requestAnimationFrame(step);
 })();

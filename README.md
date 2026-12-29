@@ -46,42 +46,72 @@ Rust becomes the fallback for a single component at worst, not the default.
 
 | Path | What it is |
 |---|---|
-| [`index.html`](index.html) | **OrbChat** — the solar-system prototype. Self-contained, no dependencies. |
-| [`orbit-v1.html`](orbit-v1.html) | The earlier flat-orbit version (one core = one channel, people on rings). Kept for comparison. |
+| [`index.html`](index.html) | **OrbChat** — the galaxy build. Self-contained, no dependencies. |
+| [`solar-v2.html`](solar-v2.html) | The solar-system build (sun = network, worlds = channels, moons = people). |
+| [`orbit-v1.html`](orbit-v1.html) | The first flat-orbit version (one core = one channel). |
 | [`assets/`](assets/) | Four concept renders + the screenshot of the real Blood window above. |
 | [`blood-probe/`](blood-probe/) | The Blood project that proves the native UI path on Windows. |
 
-### The prototype — OrbChat
+### The prototype — the galaxy
 
 **Live: <https://thediamondsaint.github.io/bloodstream/>** — or open `index.html` locally.
 
-One solar system per network:
+One galaxy per server:
 
-- **The Sun is the network** you are connected to; it pulses with the total activity of
-  everything orbiting it and throws off prominences while people are talking.
-- **The worlds are channels.** Each orbits the sun on its own inclined ring, at a speed that
-  falls off with distance, and its **size is its activity** — a busy channel is visibly a
-  bigger world than a quiet one, and it grows and shrinks as the conversation does.
-- **The moons are the people in that channel.** Each moon orbits its own world, and a moon's
-  **size is that person's activity**. When someone speaks their moon flares and their world
-  pulses.
-- **The middle of every world is a placeholder icon slot** (a dark disc with a dashed marker)
-  waiting for real channel icons.
+- **The galaxy is the server.** A three-armed spiral with a bright core, dust lanes, a
+  scattered disc population and a slow rotation.
+- **The stars are the channels.** Each sits on an arm, and a star's **size is that channel's
+  activity** — a busy channel is a visibly bigger star with a longer spike and a wider halo.
+- **The planets are the people**, each orbiting its own star on a ring, with **size set by
+  that person's activity**.
+- **The rings are the point.** Every planet has an orbit circle drawn around its star, in
+  glow, plain or dashed style, and a planet's ring lights up and throws off an expanding
+  ripple the moment that person speaks.
 
-Everything is clickable: **click a world** to read that channel, **click a moon** to flash
-that person's lines in the transcript, **drag** to orbit the camera, **scroll** to zoom,
-**reset** to recentre. Hovering anything gives a tooltip with its activity number. The
-**Live** toggle freezes the orbits and the activity simulation.
+**Planets react to the chat, and the chat is the same event.** When someone says something,
+their planet flares, its ring brightens, a ripple ring expands away from it, the star pulses,
+and — if you are reading that channel — the line lands in the transcript at the same instant.
+If you are not reading it, the star takes an unread pip instead. One event, two views.
 
-Also in the shell: a network switcher and channel rail with unread badges, a transcript whose
-composer gets an in-world reply, the AI assistant panel with summary, suggested actions and
-an ask box, and the settings dialog with the provider picker, **API key field**, model
-dropdown and Test connection. `prefers-reduced-motion` stills the animation, and any runtime
-error is surfaced in the page title rather than failing silently.
+Navigate it: **click a star** to fly in and read that channel, **click a planet** to flash
+that person's lines, **drag** to orbit the camera, **scroll** to zoom (0.35× to 9×),
+**Galaxy / Focus / Follow** in the top bar switches the camera behaviour, and the bottom-right
+buttons step the zoom or return you to the whole galaxy.
 
-Verified: no console errors, canvas paints at the full stage size, 6 worlds and 28 moons on
-TwistedNet (3 and 11 on Libera), rail clicks switch channel, the network switch rebuilds the
-system, and no horizontal overflow at 1600x900.
+### Sidebars
+
+- **Left:** galaxy switcher, then every star with an activity bar, its planet count, its unread
+  pip, and a live-updating glow that says how busy it is.
+- **Right:** three tabs — **Chat**, **People**, **AI**. People ranks the current channel's
+  members by activity and focuses their planet when you click them.
+
+### Chat view options
+
+Above the transcript: **Compact / Comfortable / Cards** layout, **A− / A / A+** text size,
+**Time** on or off, and **Group** to merge consecutive lines from one person. **Wide chat** in
+the top bar widens the whole column. Preferences persist in this browser.
+
+### Graphics options
+
+The **Graphics** button (or the ⚙ on the stage) opens:
+
+| Setting | Choices |
+|---|---|
+| Theme | Crimson · Nebula · Ice · Amber · Ember · Mono — recolours the whole app, UI and sky |
+| Orbit rings | Glow · Plain · Dashed · Off |
+| Motion | Paused · Slow · Normal · Fast |
+| Starfield | None · Sparse · Dense |
+| Nebula dust | On · Off |
+| Glow | On · Off |
+| Trails | Off · Short · Long |
+| Labels | Always · Hover · Off |
+| Quality | Low · Medium · High — drops the glow, the finest rings and half the dust |
+
+Verified: no console errors, ~840k painted pixels at 1600×900, 17 distinct hit targets found
+by sweeping the stage, focusing a star switches the view and the transcript, chat layouts and
+text sizes apply, the People tab lists and ranks members, all six themes apply, the graphics
+settings persist, and the activity simulation drives both the planet reactions and new
+transcript lines.
 
 ---
 

@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbChat — a solar system IRC client</title>
+<style>
+  :root{
+    --bg:#050408;
+    --panel:rgba(18,16,20,.82);
+    --panel-solid:#121014;
+    --rail:#0b0a0e;
+    --line:#241f26;
+    --ink:#ece8ee;
+    --muted:#8b8290;
+    --dim:#5d5563;
+    --accent:#e0203a;
+    --accent-soft:#ff5a6e;
+    --accent-dim:#7a1626;
+    --sun:#ffb347;
+    --ok:#3fd18b;
+    --warn:#e8b840;
+    --mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;
+    --ui:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+    --r:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:13px;line-height:1.45;overflow:hidden;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,select{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#2a242e;border-radius:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  #app{display:grid;grid-template-rows:44px 1fr;height:100vh}
+  .topbar{display:flex;align-items:center;gap:14px;padding:0 12px;background:linear-gradient(180deg,#100e13,#0a090c);border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:.2px}
+  .brand .dstar{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3d6,var(--sun) 45%,#e0701f 72%,#8a2a0c);box-shadow:0 0 14px rgba(255,160,60,.7)}
+  .brand small{color:var(--dim);font-weight:500;letter-spacing:0}
+  .netstate{display:flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--mono);font-size:11.5px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .grow{flex:1}
+  .tbtn{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:8px;border:1px solid transparent;color:var(--muted);font-size:12.5px}
+  .tbtn:hover{background:#17141b;color:var(--ink)}
+  .tbtn.on{border-color:var(--accent-dim);background:rgba(224,32,58,.12);color:var(--accent-soft)}
+  .tbtn[aria-pressed="true"] .sw{background:var(--accent)}
+  .sw{width:26px;height:15px;border-radius:9px;background:#332b38;position:relative;transition:.15s}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#cbc3d2;transition:.15s}
+  .tbtn[aria-pressed="true"] .sw::after{left:13px;background:#fff}
+
+  .body{display:grid;grid-template-columns:236px minmax(0,1fr) clamp(300px,30vw,392px);min-height:0}
+  .body.ai-open{grid-template-columns:236px minmax(0,1fr) clamp(300px,30vw,392px) clamp(280px,22vw,330px)}
+  @media (max-width:1180px){
+    .body{grid-template-columns:200px minmax(0,1fr) 320px}
+    .body.ai-open{grid-template-columns:200px minmax(0,1fr) 320px 300px}
+  }
+  @media (max-width:980px){ .legend,.hint{display:none} .body{grid-template-columns:190px minmax(0,1fr) 290px} }
+
+  .rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .rail h2{padding:12px 12px 7px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .net{display:flex;align-items:center;gap:7px;width:calc(100% - 12px);margin:1px 6px;padding:7px 8px;border-radius:8px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.03em;text-align:left}
+  .net:hover{background:#17141b;color:var(--ink)}
+  .net.active{background:rgba(255,179,71,.10);color:var(--ink);box-shadow:inset 2px 0 0 var(--sun)}
+  .net .dot{width:6px;height:6px}
+  .chan{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;text-align:left;padding:7px 11px;border-radius:8px;color:var(--muted);margin:1px 6px;width:calc(100% - 12px)}
+  .chan:hover{background:#17141b;color:var(--ink)}
+  .chan.active{background:rgba(224,32,58,.13);color:var(--ink);box-shadow:inset 2px 0 0 var(--accent)}
+  .chan .hash{color:var(--dim);font-family:var(--mono)}
+  .chan.active .hash{color:var(--accent-soft)}
+  .chan .badge{font-size:10px;font-family:var(--mono);background:var(--accent);color:#fff;border-radius:9px;padding:1px 6px;min-width:18px;text-align:center}
+  .railfoot{margin-top:auto;padding:10px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:11px;font-family:var(--mono)}
+
+  .stage{position:relative;min-width:0;background:#040308;overflow:hidden}
+  #sky{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #sky.dragging{cursor:grabbing}
+  .stage-hud{position:absolute;inset:0;pointer-events:none;padding:14px;display:flex;flex-direction:column}
+  .hud-top{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .chip{pointer-events:auto;background:var(--panel);backdrop-filter:blur(9px);border:1px solid var(--line);border-radius:var(--r);padding:8px 11px}
+  .chip .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+  .chip .v{font-family:var(--mono);font-size:12px}
+  .hud-bottom{margin-top:auto;display:flex;align-items:flex-end;gap:10px}
+  .legend{pointer-events:none;display:flex;flex-direction:column;gap:3px;color:var(--dim);font-size:11px;font-family:var(--mono);line-height:1.5}
+  .legend b{color:var(--sun);font-weight:600}
+  .legend i{color:var(--accent-soft);font-style:normal}
+  .zoomers{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
+  .zbtn{width:30px;height:30px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:14px;line-height:1}
+  .zbtn:hover{color:var(--ink);border-color:#3a3140}
+  .zbtn.wide{width:auto;padding:0 10px;font-size:11px}
+  .hint{pointer-events:none;align-self:center;color:var(--dim);font-size:11px;font-family:var(--mono);margin-bottom:2px}
+  .tip{position:absolute;left:0;top:0;pointer-events:none;background:rgba(14,12,17,.95);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;font-family:var(--mono);display:none;z-index:6;white-space:nowrap}
+  .tip b{color:var(--accent-soft)}
+
+  .talk{display:flex;flex-direction:column;min-height:0;background:var(--panel-solid);border-left:1px solid var(--line)}
+  .talkhead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .talkhead .name{font-weight:650}
+  .talkhead .topic{color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .log{flex:1;overflow-y:auto;padding:12px 13px;font-family:var(--mono);font-size:12.3px;line-height:1.62}
+  .row{display:grid;grid-template-columns:52px 1fr;gap:9px;margin-bottom:3px;border-radius:5px}
+  .row .t{color:#4a434f;font-size:11px;padding-top:2px}
+  .row .m{word-wrap:break-word;overflow-wrap:anywhere}
+  .row .m .nick{font-weight:600}
+  .row.me .m .nick{color:var(--accent-soft)}
+  .row.sys{font-size:11.5px;color:var(--dim)}
+  .row.sys .m{grid-column:1 / -1}
+  .row.ai .m{border-left:2px solid var(--accent-dim);background:rgba(224,32,58,.055);border-radius:0 6px 6px 0;padding:6px 9px}
+  .row .m .tag{font-family:var(--ui);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+  .row.flash{animation:flash 1.5s ease-out}
+  @keyframes flash{0%{background:rgba(255,179,71,.30)}70%{background:rgba(255,179,71,.12)}100%{background:transparent}}
+  .composer{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:9px;align-items:flex-end}
+  .composer textarea{flex:1;resize:none;height:38px;max-height:120px;background:#0c0a0f;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:var(--mono);font-size:12.3px}
+  .composer textarea:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px rgba(224,32,58,.12)}
+  .send{background:var(--accent);color:#fff;border-radius:9px;padding:10px 15px;font-weight:600}
+  .send:hover{background:var(--accent-soft)}
+
+  .ai{display:none;flex-direction:column;min-height:0;background:#0e0c11;border-left:1px solid var(--line)}
+  .body.ai-open .ai{display:flex}
+  .aihead{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line)}
+  .aihead .glyph{width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));box-shadow:0 0 12px rgba(224,32,58,.5)}
+  .aihead .status{margin-left:auto;font-size:10.5px;font-family:var(--mono);color:var(--dim)}
+  .aibody{flex:1;overflow-y:auto;padding:13px;display:flex;flex-direction:column;gap:13px}
+  .card{background:#141118;border:1px solid var(--line);border-radius:var(--r);padding:11px 12px}
+  .card h3{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:600;margin-bottom:8px}
+  .card ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .card li{display:grid;grid-template-columns:12px 1fr;gap:7px;color:#cfc8d4;font-size:12.2px}
+  .card li::before{content:"—";color:var(--accent-dim)}
+  .card .meta{color:var(--dim);font-size:10.5px;font-family:var(--mono);margin-top:8px}
+  .acts{display:flex;flex-direction:column;gap:6px}
+  .act{text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:#cfc8d4;font-size:12.2px;display:flex;gap:8px;align-items:center}
+  .act:hover{border-color:var(--accent-dim);background:rgba(224,32,58,.07)}
+  .act .arrow{margin-left:auto;color:var(--dim)}
+  .ask{display:flex;gap:8px;margin-top:auto}
+  .ask input{flex:1;background:#0b0910;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:12.3px}
+  .ask input:focus{outline:none;border-color:var(--accent-dim)}
+  .ask button{background:#241d28;border-radius:9px;padding:9px 14px;font-weight:600}
+  .ask button:hover{background:var(--accent);color:#fff}
+  .nokey{font-size:11.5px;color:var(--warn);background:rgba(232,184,64,.08);border:1px solid rgba(232,184,64,.25);border-radius:8px;padding:8px 10px}
+  .nokey button{color:var(--warn);text-decoration:underline;font-weight:600}
+
+  .scrim{position:fixed;inset:0;background:rgba(4,3,6,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:40}
+  .scrim.show{display:flex}
+  .modal{width:min(620px,92vw);max-height:88vh;overflow-y:auto;background:#100e13;border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+  .mhead{display:flex;align-items:center;gap:11px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .mhead .glyph{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--accent-soft),var(--accent));box-shadow:0 0 14px rgba(224,32,58,.5)}
+  .mhead h2{font-size:15px;font-weight:650}
+  .mhead .x{margin-left:auto;color:var(--muted);font-size:19px;padding:0 4px}
+  .mhead .x:hover{color:var(--ink)}
+  .mbody{padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+  .field label{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:7px;font-weight:600}
+  .radios{display:flex;gap:7px;flex-wrap:wrap}
+  .radios button{display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12.3px}
+  .radios button .rb{width:12px;height:12px;border-radius:50%;border:1px solid #453b4c;display:grid;place-items:center}
+  .radios button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:rgba(224,32,58,.09)}
+  .radios button[aria-pressed="true"] .rb::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .keyrow{display:flex;gap:8px}
+  .keyrow .wrap{flex:1;position:relative;display:flex;align-items:center}
+  .keyrow input{width:100%;background:#0b0910;border:1px solid var(--line);border-radius:9px;padding:10px 74px 10px 12px;font-family:var(--mono);font-size:12.3px}
+  .keyrow input:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px rgba(224,32,58,.12)}
+  .keyrow .mini{position:absolute;right:7px;display:flex;gap:4px}
+  .keyrow .mini button{padding:5px 8px;border-radius:6px;color:var(--muted);font-size:11px;font-family:var(--ui)}
+  .keyrow .mini button:hover{background:#1c1820;color:var(--ink)}
+  select{width:100%;background:#0b0910;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-family:var(--mono);font-size:12.3px;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  select:focus{outline:none;border-color:var(--accent-dim)}
+  .note{font-size:11.3px;color:var(--dim);display:flex;gap:7px;align-items:flex-start}
+  .note .i{color:var(--accent-dim)}
+  .testbtn{border:1px solid var(--accent-dim);color:var(--accent-soft);border-radius:9px;padding:9px 15px;font-weight:600}
+  .testbtn:hover{background:rgba(224,32,58,.12)}
+  .testout{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:8px}
+  .testout.ok{color:var(--ok)}
+  .mfoot{display:flex;justify-content:flex-end;gap:9px;padding:14px 18px;border-top:1px solid var(--line)}
+  .mfoot .ghost{padding:9px 15px;border-radius:9px;border:1px solid var(--line);color:var(--muted)}
+  .mfoot .ghost:hover{color:var(--ink)}
+  .mfoot .primary{background:var(--accent);color:#fff;padding:9px 17px;border-radius:9px;font-weight:650}
+  .mfoot .primary:hover{background:var(--accent-soft)}
+  .toggleline{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--line);border-radius:9px}
+  .toggleline .txt{flex:1}
+  .toggleline .txt b{font-weight:600;font-size:12.5px}
+  .toggleline .txt span{display:block;color:var(--dim);font-size:11.3px}
+  .bigsw{width:38px;height:21px;border-radius:11px;background:#2c2530;position:relative;transition:.16s}
+  .bigsw::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#cdc5d3;transition:.16s}
+  .toggleline.on .bigsw{background:var(--accent)}
+  .toggleline.on .bigsw::after{left:20px;background:#fff}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+  // surface any runtime error so the prototype never fails silently
+  addEventListener("error", e => { window.__err = String(e.message || e.error || e); document.title = "ERR: " + window.__err; });
+  addEventListener("unhandledrejection", e => { window.__err = String(e.reason); document.title = "REJ: " + window.__err; });
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="dstar"></span>OrbChat <small>solar system · prototype</small></div>
+    <div class="netstate"><span class="dot"></span><span id="connLabel">connected · irc.twistednet.org:6697</span></div>
+    <div class="grow"></div>
+    <button class="tbtn" id="liveToggle" aria-pressed="true" title="Animate the orbits and the activity simulation">
+      <span class="sw"></span> Live
+    </button>
+    <button class="tbtn" id="aiToggle" aria-pressed="false" title="Toggle the AI assistant panel">
+      <span class="sw"></span> AI assistant
+    </button>
+    <button class="tbtn" id="openSettings" title="Connection and AI settings">Settings</button>
+  </header>
+
+  <div class="body" id="body">
+    <nav class="rail" aria-label="Networks and channels">
+      <h2>Networks</h2>
+      <div id="netList"></div>
+      <h2 id="chanHead">TwistedNet channels</h2>
+      <div id="chanList"></div>
+      <div class="railfoot" id="railfoot">6 channels · 38 people</div>
+    </nav>
+
+    <main class="stage" id="stage">
+      <canvas id="sky"></canvas>
+      <div class="stage-hud">
+        <div class="hud-top">
+          <div class="chip"><div class="k">Sun</div><div class="v" id="hudNet">TwistedNet</div></div>
+          <div class="chip"><div class="k">Worlds</div><div class="v" id="hudPlanets">6</div></div>
+          <div class="chip"><div class="k">Moons</div><div class="v" id="hudMoons">0</div></div>
+          <div class="chip"><div class="k">Speaking</div><div class="v" id="hudLive">—</div></div>
+        </div>
+        <div class="hint" id="hint">sun = network · world = channel · moon = person · size = activity</div>
+        <div class="hud-bottom">
+          <div class="legend">
+            <span><b>☀</b> the network you are on</span>
+            <span><b>●</b> a channel — the ring is unread, the dot is its icon slot</span>
+            <span><i>·</i> a person in it — drag to orbit, scroll to zoom, click a world to read it</span>
+          </div>
+          <div class="zoomers">
+            <button class="zbtn" id="zOut" title="Zoom out">−</button>
+            <button class="zbtn" id="zIn" title="Zoom in">+</button>
+            <button class="zbtn wide" id="zReset" title="Reset the camera">reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="tip" id="tip"></div>
+    </main>
+
+    <section class="talk">
+      <div class="talkhead">
+        <span class="name" id="talkName">#dev</span>
+        <span class="topic" id="talkTopic">Code, Build, Ship.</span>
+      </div>
+      <div class="log" id="log"></div>
+      <form class="composer" id="composer">
+        <textarea id="input" placeholder="Message #dev  (Enter to send)" aria-label="Message"></textarea>
+        <button class="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="ai" id="aiPanel" aria-label="AI assistant">
+      <div class="aihead"><span class="glyph"></span><b>AI assistant</b><span class="status" id="aiStatus">local · demo</span></div>
+      <div class="aibody">
+        <div class="card">
+          <h3>Channel summary</h3>
+          <ul id="aiSummary"></ul>
+          <div class="meta" id="aiMeta">last 50 messages · generated just now</div>
+        </div>
+        <div class="card">
+          <h3>Suggested actions</h3>
+          <div class="acts" id="aiActs"></div>
+        </div>
+        <div class="nokey" id="aiNoKey">
+          Running on the built-in demo summariser.
+          <button type="button" id="aiNoKeyBtn">Add an API key</button> to use a real model.
+        </div>
+        <div class="ask">
+          <input id="aiAsk" placeholder="Ask anything about this channel…" aria-label="Ask the assistant">
+          <button type="button" id="aiAskBtn">Ask</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="scrim" id="scrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="mhead">
+      <span class="glyph"></span>
+      <h2>AI assistant</h2>
+      <button class="x" id="closeModal" aria-label="Close">×</button>
+    </div>
+    <div class="mbody">
+      <div class="field">
+        <label>Provider</label>
+        <div class="radios" id="providers">
+          <button type="button" data-p="openrouter" aria-pressed="true"><span class="rb"></span>OpenRouter</button>
+          <button type="button" data-p="openai" aria-pressed="false"><span class="rb"></span>OpenAI</button>
+          <button type="button" data-p="anthropic" aria-pressed="false"><span class="rb"></span>Anthropic</button>
+          <button type="button" data-p="local" aria-pressed="false"><span class="rb"></span>Local (llama.cpp)</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="keyField">API key <span style="text-transform:none;letter-spacing:0;color:var(--dim)">— optional</span></label>
+        <div class="keyrow">
+          <div class="wrap">
+            <input id="keyField" type="password" spellcheck="false" autocomplete="off" placeholder="sk-or-v1-…">
+            <span class="mini">
+              <button type="button" id="revealBtn">show</button>
+              <button type="button" id="clearKeyBtn">clear</button>
+            </span>
+          </div>
+          <button class="testbtn" type="button" id="testBtn">Test connection</button>
+        </div>
+        <div class="testout" id="testOut">no key entered — the panel uses the built-in demo summariser</div>
+      </div>
+      <div class="field">
+        <label for="modelSel">Model</label>
+        <select id="modelSel"></select>
+      </div>
+      <div class="toggleline" id="aiEnableLine">
+        <div class="txt"><b>Enable AI features</b><span>Summaries, suggested replies and channel search.</span></div>
+        <span class="bigsw"></span>
+      </div>
+      <div class="note">
+        <span class="i">ⓘ</span>
+        <span>The key is held in this window's memory for the session and never written to disk or sent anywhere except the provider you pick. Close the tab and it is gone.</span>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="ghost" type="button" id="cancelBtn">Cancel</button>
+      <button class="primary" type="button" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ------------------------------------------------------------------ data */
+  // activity drives the size of every body: 0 = a rock nobody visits, 300+ = a busy world
+  const NETWORKS = [
+    { id:"twistednet", name:"TwistedNet", host:"irc.twistednet.org:6697" },
+    { id:"libera",     name:"Libera",     host:"irc.libera.chat:6697" },
+  ];
+  const CHANNELS = [
+    { net:"twistednet", key:"#dev",        topic:"Code, Build, Ship.",
+      users:[["Saint",300],["BloodBot",40],["Jessica",260],["Koragg",120],["cman2",60],["DarthOreo",70],["you",210]] },
+    { net:"twistednet", key:"#twisted",    topic:"Everything and nothing.", unread:12,
+      users:[["mayhem",20],["slick-rick",90],["sukitfup",160],["n0ne",80],["you",120]] },
+    { net:"twistednet", key:"#blood",      topic:"The Blood language. Pre-alpha, behave.", unread:3,
+      users:[["Saint",140],["Spyke",180],["flippy",90],["you",160]] },
+    { net:"twistednet", key:"#lounge",     topic:"Off topic, on brand.",
+      users:[["DemonaL",60],["Pop",110],["ChaoS",40],["Robz10",70],["you",90]] },
+    { net:"twistednet", key:"#help",       topic:"Ask here, someone knows.", unread:5,
+      users:[["Kohlrak",200],["sukitfup",60],["Guest19762",20],["you",40]] },
+    { net:"twistednet", key:"#twistednet", topic:"Network news and outages.",
+      users:[["Spyke",110],["mayhem",30],["you",50]] },
+    { net:"libera",     key:"#rust",       topic:"The Rust programming language",
+      users:[["kornel",220],["alice",180],["burntsushi",140],["dtolnay",90],["you",60]] },
+    { net:"libera",     key:"#irc",        topic:"Internet Relay Chat",
+      users:[["Khaled",130],["jwz",160],["you",70]] },
+    { net:"libera",     key:"#python",     topic:"Python, obviously",
+      users:[["gvanrossum",200],["ambv",110],["you",40]] },
+  ];
+  const HISTORY = {
+    "#dev":[["13:58","Koragg","anyone else see the 3D client screenshot Saint posted"],
+            ["13:58","cman2","the one with the orb thing? yeah that goes hard"],
+            ["13:59","Jessica","it's an IRC client where the channel is a sphere and everyone orbits it"],
+            ["14:01","Saint","it's a prototype. Blood for the protocol, and the renderer is the same ui stack"],
+            ["14:02","DarthOreo","does it do the AI thing"],
+            ["14:02","Saint","optional key, in-app. no key means it just runs the local summariser"]],
+    "#twisted":[["12:40","mayhem","morning"],["12:41","sukitfup","it is 12:41"],["12:42","mayhem","morning"]],
+    "#blood":[["13:10","Spyke","the view_escapes error again"],
+              ["13:11","Saint","clone the slice, the store refuses a borrowed view in a return"],
+              ["13:11","Spyke","worked. blood check is clean"]],
+    "#lounge":[["11:20","Pop","who put the laser engraver on the shared desk"],["11:21","DemonaL","guilty"]],
+    "#help":[["10:02","Guest19762","how do i get started"],["10:04","Kohlrak","read 000 Index then ask again"]],
+    "#twistednet":[["09:15","Spyke","maintenance window is tonight, 02:00 UTC"]],
+    "#rust":[["14:14","alice","borrow checker says no"],["14:15","kornel","borrow checker says no, but kindly"]],
+    "#irc":[["14:20","jwz","irc is still the best protocol and it isn't close"]],
+    "#python":[["14:31","ambv","that's a wheel, not a build"]],
+  };
+  const AMBIENT = ["did the render come back","that's the whole feature set right there",
+    "the orb is doing the thing again","this is unreasonably fast","ok that's actually clean",
+    "ship it","has anyone benchmarked it","you can drag the sphere","that AI panel is the whole pitch",
+    "wait, no install?","the sun is the server, right?","size is activity, that reads instantly"];
+  const SUMMARIES = {
+    "#dev":["The channel is reacting to the 3D client concept — the orbit view is the hook people are quoting.",
+            "Consensus: the AI panel is what makes it more than a gimmick.",
+            "Open question — whether the protocol layer ships in Blood or falls back to Rust."],
+    "#twisted":["Low traffic. Mostly a good-morning cycle between mayhem and sukitfup."],
+    "#blood":["A view_escapes error was resolved by cloning the slice before returning it. blood check is clean on the fix."],
+    "#lounge":["A laser engraver appeared on the shared desk. DemonaL admitted to it."],
+    "#help":["One onboarding question, answered by pointing at the index."],
+    "#twistednet":["A maintenance window was announced for 02:00 UTC."],
+    "#rust":["One joke about the borrow checker. No technical discussion."],
+    "#irc":["A single statement in favour of IRC. Nobody disagreed."],
+    "#python":["A short debate about wheels versus builds."],
+  };
+  const ACTIONS = {
+    "#dev":[["Summarise the last 200 messages","log"],["Draft a reply to Jessica","compose"],
+            ["Explain the Blood fallback question","ask"],["Search the channel for 'orb'","search"]],
+    "#twisted":[["Catch me up on the last hour","log"],["Search for links posted today","search"]],
+    "#blood":[["Turn that error into a note","note"],["Draft a reply to Spyke","compose"]],
+    "#help":[["Summarise today's questions","log"],["Search for 'getting started'","search"]],
+    "#twistednet":[["Catch me up","log"]],
+    "#lounge":[["Catch me up","log"]],
+    "#rust":[["Catch me up","log"]],
+    "#irc":[["Catch me up","log"]],
+    "#python":[["Catch me up","log"]],
+  };
+  const MODELS = {
+    openrouter:["openrouter/anthropic/claude-sonnet-4.6","openrouter/openai/gpt-5.4","openrouter/google/gemini-3-pro","openrouter/deepseek/deepseek-v4","openrouter/qwen/qwen3-max"],
+    openai:["gpt-5.4","gpt-5.4-mini","gpt-5.4-nano"],
+    anthropic:["claude-sonnet-4.6","claude-opus-4.6","claude-haiku-4.6"],
+    local:["local/base","local/abl","local/4b"],
+  };
+  const HUE = { "Saint":348,"BloodBot":355,"Jessica":330,"Koragg":14,"cman2":38,"DarthOreo":300,
+    "you":0,"mayhem":210,"slick-rick":190,"sukitfup":160,"n0ne":280,"Spyke":258,"flippy":120,
+    "DemonaL":320,"Pop":50,"ChaoS":95,"Robz10":175,"Kohlrak":240,"Guest19762":20,
+    "kornel":45,"alice":200,"burntsushi":15,"dtolnay":25,"Khaled":275,"jwz":95,
+    "gvanrossum":130,"ambv":60 };
+  // a hue per channel, so a world keeps its colour as it grows
+  const CH_HUE = {};
+  CHANNELS.forEach((c,i) => { CH_HUE[c.key] = [352, 268, 12, 190, 44, 305, 220, 150, 96][i % 9]; });
+
+  /* ------------------------------------------------------------- world state */
+  const ORBITS = [3.4, 4.9, 6.4, 8.0, 9.6, 11.2];
+  const CAM_D  = 26;                 // camera distance in world units
+  let net = NETWORKS[0];
+  let channels = [];                 // the active network's channels
+  let solar = [];                    // one entry per channel: the world + its moons
+  let current = null;
+  let liveOn = !reduce;
+  let liveNick = "—";
+
+  function actNorm(v){ return Math.max(0, Math.min(1, v / 260)); }
+
+  function buildSystem(){
+    channels = CHANNELS.filter(c => c.net === net.id);
+    solar = channels.map((ch, i) => {
+      const R = ORBITS[i % ORBITS.length];
+      const world = {
+        ch, R,
+        omega: 0.19 / Math.pow(R / ORBITS[0], 1.5),   // Kepler-ish: far worlds are slow
+        theta: (i * 1.7) % (Math.PI * 2),
+        incl: ((i % 3) - 1) * 0.12,
+        size: 0.22, flare: 0,
+        moons: ch.users.map((u, j) => ({
+          nick: u[0], hue: HUE[u[0]] ?? 0, you: u[0] === "you",
+          r: 1.75 + 0.42 * j,
+          phase: (j * 2.399) % (Math.PI * 2),
+          omega: 0.85 / (1 + j * 0.26),
+          incl: ((j % 3) - 1) * 0.32,
+          yaw: j * 1.2,
+          size: 0.07, flare: 0, act: u[1]
+        }))
+      };
+      world.activity = ch.users.reduce((a, u) => a + u[1], 0);
+      return world;
+    });
+    if (!channels.some(c => c === current)) current = channels[0];
+    // spread the moons of the busiest world a little wider so big systems stay legible
+    for (const w of solar){
+      if (w.moons.length > 5) w.moons.forEach((m, j) => { m.r = 1.7 + 0.34 * j; });
+    }
+    hudCounts();
+  }
+  function hudCounts(){
+    $("#hudNet").textContent = net.name;
+    $("#hudPlanets").textContent = String(solar.length);
+    $("#hudMoons").textContent = String(solar.reduce((a, w) => a + w.moons.length, 0));
+    $("#railfoot").textContent = `${channels.length} channels · ${solar.reduce((a,w)=>a+w.moons.length,0)} people`;
+    $("#chanHead").textContent = net.name + " channels";
+    $("#connLabel").textContent = "connected · " + net.host;
+  }
+
+  /* ----------------------------------------------------------------- camera */
+  let yaw = 0.75, pitch = -0.44, zoom = 1;
+  let dragging = false, lastX = 0, lastY = 0;
+  let W = 0, H = 0, DPR = 1, stars = [];
+
+  function resize(){
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    const r = $("#stage").getBoundingClientRect();
+    W = r.width; H = r.height;
+    const c = $("#sky");
+    c.width = Math.floor(W * DPR); c.height = Math.floor(H * DPR);
+    c.getContext("2d").setTransform(DPR, 0, 0, DPR, 0, 0);
+    stars = [];
+    for (let i = 0; i < 260; i++){
+      stars.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.25 + 0.25, a: Math.random()*0.55 + 0.12 });
+    }
+    paint();
+  }
+
+  const ctx = () => $("#sky").getContext("2d");
+
+  function project(p){
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    let x =  p.x*cy - p.z*sy;
+    let z =  p.x*sy + p.z*cy;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let y =  p.y*cp - z*sp;
+    z =      p.y*sp + z*cp;
+    const k = CAM_D / Math.max(CAM_D - z, 3);
+    const S = Math.min(W, H) * 0.0385 * zoom;
+    return { x: W/2 + x*S*k, y: H/2 + y*S*k, z, k, S };
+  }
+
+  function worldPos(w){
+    const R = w.R, th = w.theta;
+    return { x: Math.cos(th)*R, y: Math.sin(th)*R*Math.sin(w.incl), z: Math.sin(th)*R*Math.cos(w.incl) };
+  }
+  function moonOffset(m){
+    const a = m.phase;
+    const lx = Math.cos(a)*m.r, lz = Math.sin(a)*m.r;
+    const x1 =  lx*Math.cos(m.yaw) - lz*Math.sin(m.yaw);
+    const z1 =  lx*Math.sin(m.yaw) + lz*Math.cos(m.yaw);
+    const ci = Math.cos(m.incl), si = Math.sin(m.incl);
+    return { x: x1, y: -z1*si, z: z1*ci };          // tilt the moon's own orbit plane
+  }
+
+  /* ------------------------------------------------------------------ paint */
+  let hit = [];
+  let t0 = 0;
+
+  function paint(){
+    const g = ctx();
+    const cx = W/2, cy = H/2;
+    g.clearRect(0, 0, W, H);
+
+    // deep space
+    g.fillStyle = "#040308";
+    g.fillRect(0, 0, W, H);
+    for (const s of stars){
+      g.globalAlpha = s.a; g.fillStyle = "#cfd6ea";
+      g.beginPath(); g.arc(s.x, s.y, s.r, 0, Math.PI*2); g.fill();
+    }
+    g.globalAlpha = 1;
+
+    const totalAct = solar.reduce((a, w) => a + w.activity, 0);
+    const totalNorm = Math.min(1, totalAct / 4200);
+
+    // the sun's light spilling into the scene
+    const SUNPX = cx, SUNPY = cy;
+    const sunR = SUNPX ? (1.0 * (Math.min(W,H) * 0.0385 * zoom)) : 40;
+    const bloom = g.createRadialGradient(cx, cy, sunR*0.4, cx, cy, Math.max(W, H)*0.62);
+    bloom.addColorStop(0, "rgba(255,150,50,.20)");
+    bloom.addColorStop(.35, "rgba(200,70,30,.09)");
+    bloom.addColorStop(1, "rgba(5,4,8,0)");
+    g.fillStyle = bloom; g.fillRect(0, 0, W, H);
+
+    // orbit rings
+    g.lineWidth = 1;
+    for (const w of solar){
+      g.beginPath();
+      for (let i = 0; i <= 72; i++){
+        const th = (i/72) * Math.PI * 2;
+        const p = project({ x: Math.cos(th)*w.R, y: Math.sin(th)*w.R*Math.sin(w.incl), z: Math.sin(th)*w.R*Math.cos(w.incl) });
+        if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+      }
+      const sel = w.ch === current;
+      g.strokeStyle = sel ? "rgba(255,90,110,.42)" : "rgba(150,120,140,.13)";
+      g.stroke();
+    }
+
+    // moon orbits for the channel being read
+    const selWorld = solar.find(w => w.ch === current);
+    if (selWorld){
+      const wp = project(worldPos(selWorld));
+      for (const m of selWorld.moons){
+        g.beginPath();
+        for (let i = 0; i <= 40; i++){
+          const a = (i/40) * Math.PI * 2;
+          const lx = Math.cos(a)*m.r, lz = Math.sin(a)*m.r;
+          const x1 =  lx*Math.cos(m.yaw) - lz*Math.sin(m.yaw);
+          const z1 =  lx*Math.sin(m.yaw) + lz*Math.cos(m.yaw);
+          const off = { x:x1, y:-z1*Math.sin(m.incl), z:z1*Math.cos(m.incl) };
+          const p = project({ x: selWorld.R*Math.cos(selWorld.theta) + off.x,
+                              y: selWorld.R*Math.sin(selWorld.theta)*Math.sin(selWorld.incl) + off.y,
+                              z: selWorld.R*Math.sin(selWorld.theta)*Math.cos(selWorld.incl) + off.z });
+          if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+        }
+        g.strokeStyle = "rgba(255,90,110,.16)";
+        g.stroke();
+      }
+    }
+
+    // ---- depth-sorted bodies ----
+    const items = [];
+    items.push({ kind:"sun", z:0, x:cx, y:cy, r:sunR });
+    for (const w of solar){
+      const wp = project(worldPos(w));
+      items.push({ kind:"world", w, z:wp.z, x:wp.x, y:wp.y, k:wp.k, r:(w.size) * Math.min(W,H)*0.0385*zoom*wp.k });
+      for (const m of w.moons){
+        const off = moonOffset(m);
+        const base = worldPos(w);
+        const mp = project({ x:base.x+off.x, y:base.y+off.y, z:base.z+off.z });
+        items.push({ kind:"moon", w, m, z:mp.z, x:mp.x, y:mp.y, k:mp.k, r:m.size * Math.min(W,H)*0.0385*zoom*mp.k });
+      }
+    }
+    items.sort((a,b) => a.z - b.z);
+
+    hit = [];
+    const labels = [];
+    for (const it of items){
+      const depth = Math.max(0.30, Math.min(1, (it.z + 12) / 24 + 0.35));
+      if (it.kind === "sun")      drawSun(g, it, totalNorm, depth);
+      else if (it.kind === "world"){ drawWorld(g, it, depth, selWorld); labels.push(it); }
+      else                        drawMoon(g, it, depth, selWorld);
+      if (it.kind !== "sun") hit.push(it);
+    }
+    drawSunLabel(g, cx, cy, sunR);
+
+    // labels on top, planets always, moons only when their world is being read
+    for (const it of labels){
+      const sel = it.w.ch === current;
+      g.globalAlpha = Math.max(0.45, Math.min(1, (it.z + 12) / 24 + 0.3));
+      g.fillStyle = sel ? "#fff" : "rgba(226,220,232,.82)";
+      g.font = `600 ${Math.max(10, 11.5*it.k)}px ui-monospace,monospace`;
+      g.textAlign = "center";
+      g.fillText(it.w.ch.key, it.x, it.y + it.r + 14*it.k);
+      g.globalAlpha = 1;
+    }
+    if (selWorld){
+      for (const it of items){
+        if (it.kind !== "moon" || it.w !== selWorld) continue;
+        g.globalAlpha = 0.82;
+        g.fillStyle = "rgba(226,220,232,.78)";
+        g.font = `500 ${Math.max(9.5, 10*it.k)}px ui-monospace,monospace`;
+        g.textAlign = "center";
+        g.fillText(it.m.nick, it.x, it.y + it.r + 11*it.k);
+        g.globalAlpha = 1;
+      }
+    }
+    if (hover){
+      const it = hit.find(h => h === hover);
+      if (it){
+        g.fillStyle = "#fff";
+        g.font = "600 11.5px ui-monospace,monospace";
+        g.textAlign = "center";
+        const label = it.kind === "world" ? it.w.ch.key : it.m.nick;
+        g.fillText(label, it.x, it.y - it.r - 8);
+      }
+    }
+  }
+
+  function drawSun(g, it, totalNorm, depth){
+    const R = it.r * (1 + 0.035*Math.sin(t0*1.7) + 0.10*totalNorm);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    const halo = g.createRadialGradient(it.x, it.y, R*0.75, it.x, it.y, R*3.4);
+    halo.addColorStop(0, "rgba(255,168,70,.34)");
+    halo.addColorStop(.45, "rgba(230,90,30,.12)");
+    halo.addColorStop(1, "rgba(120,30,10,0)");
+    g.fillStyle = halo; g.beginPath(); g.arc(it.x, it.y, R*3.4, 0, Math.PI*2); g.fill();
+    g.restore();
+
+    // prominences
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++){
+      const a = t0*0.35 + i*1.256;
+      const rr = R * (1.16 + 0.10*Math.sin(t0*1.1 + i));
+      g.beginPath();
+      g.arc(it.x, it.y, rr, a - 0.34, a + 0.34);
+      g.strokeStyle = `rgba(255,${140 + i*12},70,${0.16 + 0.10*Math.sin(t0*2 + i)})`;
+      g.lineWidth = R*0.10; g.stroke();
+    }
+    g.restore();
+
+    const core = g.createRadialGradient(it.x - R*0.28, it.y - R*0.32, R*0.05, it.x, it.y, R);
+    core.addColorStop(0,   "#fffaf0");
+    core.addColorStop(.28, "#ffe08a");
+    core.addColorStop(.58, "#ffab3c");
+    core.addColorStop(.84, "#f06a1e");
+    core.addColorStop(1,   "#a82708");
+    g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = core; g.fill();
+    g.lineWidth = 1.4; g.strokeStyle = "rgba(255,235,190,.55)"; g.stroke();
+  }
+
+  function drawSunLabel(g, cx, cy, R){
+    g.fillStyle = "rgba(255,225,180,.9)";
+    g.font = "600 11.5px ui-monospace,monospace";
+    g.textAlign = "center";
+    g.fillText(net.name.toUpperCase(), cx, cy + R + 16);
+  }
+
+  function drawWorld(g, it, depth, selWorld){
+    const w = it.w, R = it.r;
+    const target = 0.20 + 0.46 * actNorm(w.activity);
+    w.size += (target - w.size) * 0.06;
+    w.flare = Math.max(0, w.flare - 0.012);
+
+    const hue = CH_HUE[w.ch.key] ?? 0;
+    const LX = it.x + (W/2 - it.x) * 0.40;     // highlight faces the sun
+    const LY = it.y + (H/2 - it.y) * 0.40;
+
+    // selection / unread ring
+    if (w.ch === current){
+      g.beginPath(); g.arc(it.x, it.y, R*1.45, 0, Math.PI*2);
+      g.strokeStyle = "rgba(255,90,110,.75)"; g.lineWidth = 1.6; g.stroke();
+      g.beginPath(); g.arc(it.x, it.y, R*1.45, t0*1.4 % (Math.PI*2), (t0*1.4 % (Math.PI*2)) + 0.7);
+      g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 2.2; g.stroke();
+    } else if (w.ch.unread){
+      g.beginPath(); g.arc(it.x, it.y, R*1.35, 0, Math.PI*2);
+      g.strokeStyle = "rgba(224,32,58,.55)"; g.lineWidth = 1.4; g.stroke();
+    }
+    if (w.flare > 0.02 || it === hover){
+      g.beginPath(); g.arc(it.x, it.y, R*1.7, 0, Math.PI*2);
+      g.strokeStyle = `hsla(${hue} 85% 65% / ${0.18 + w.flare*0.3})`; g.lineWidth = 1.2; g.stroke();
+    }
+
+    g.save();
+    g.globalAlpha = depth;
+    const body = g.createRadialGradient(LX, LY, R*0.06, it.x, it.y, R*1.06);
+    body.addColorStop(0,   `hsl(${hue} 60% 78%)`);
+    body.addColorStop(.35, `hsl(${hue} 62% 52%)`);
+    body.addColorStop(.78, `hsl(${hue} 58% 30%)`);
+    body.addColorStop(1,   `hsl(${hue} 55% 13%)`);
+    g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = body; g.fill();
+
+    // terminator
+    g.beginPath(); g.arc(it.x, it.y, R*0.995, 0, Math.PI*2);
+    g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 1; g.stroke();
+
+    // ---- the icon slot: a placeholder until real channel icons land ----
+    const ir = R * 0.44;
+    g.beginPath(); g.arc(it.x, it.y, ir, 0, Math.PI*2);
+    g.fillStyle = "rgba(8,6,10,.62)"; g.fill();
+    g.beginPath(); g.arc(it.x, it.y, ir, 0, Math.PI*2);
+    g.strokeStyle = `hsla(${hue} 70% 80% / .55)`; g.lineWidth = Math.max(1, R*0.055); g.stroke();
+    g.beginPath();                                     // dash marker
+    g.moveTo(it.x, it.y - ir*0.5); g.lineTo(it.x + ir*0.5, it.y);
+    g.lineTo(it.x, it.y + ir*0.5); g.lineTo(it.x - ir*0.5, it.y); g.closePath();
+    g.fillStyle = `hsla(${hue} 80% 78% / .45)`; g.fill();
+    g.restore();
+
+    if (w.ch.unread){
+      const bx = it.x + R*0.92, by = it.y - R*0.92;
+      g.beginPath(); g.arc(bx, by, 8, 0, Math.PI*2);
+      g.fillStyle = "#e0203a"; g.fill();
+      g.fillStyle = "#fff"; g.font = "600 10px ui-monospace,monospace"; g.textAlign = "center";
+      g.fillText(String(w.ch.unread), bx, by + 3.5);
+    }
+  }
+
+  function drawMoon(g, it, depth, selWorld){
+    const m = it.m, R = Math.max(1.6, it.r);
+    const target = 0.045 + 0.085 * actNorm(m.act);
+    m.size += (target - m.size) * 0.05;
+    m.flare = Math.max(0, m.flare - 0.02);
+
+    const LX = it.x + (W/2 - it.x) * 0.40;
+    const LY = it.y + (H/2 - it.y) * 0.40;
+    g.save();
+    g.globalAlpha = depth;
+    if (m.flare > 0.02 || it === hover){
+      g.globalCompositeOperation = "lighter";
+      const fl = g.createRadialGradient(it.x, it.y, R*0.6, it.x, it.y, R*3.2);
+      fl.addColorStop(0, `hsla(${m.hue} 95% 70% / ${0.30*m.flare + 0.10})`);
+      fl.addColorStop(1, `hsla(${m.hue} 95% 60% / 0)`);
+      g.fillStyle = fl; g.beginPath(); g.arc(it.x, it.y, R*3.2, 0, Math.PI*2); g.fill();
+      g.globalCompositeOperation = "source-over";
+    }
+    const body = g.createRadialGradient(LX, LY, R*0.05, it.x, it.y, R);
+    body.addColorStop(0, "#ffffff");
+    body.addColorStop(.4, `hsl(${m.hue} 78% 62%)`);
+    body.addColorStop(1, `hsl(${m.hue} 62% 20%)`);
+    g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = body; g.fill();
+    if (m.you){
+      g.beginPath(); g.arc(it.x, it.y, R*1.9, 0, Math.PI*2);
+      g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.1; g.stroke();
+    }
+    g.restore();
+  }
+
+  /* ------------------------------------------------------------------- step */
+  let last = 0, simAcc = 0;
+  function step(ts){
+    const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016);
+    last = ts;
+    t0 += dt;
+
+    if (liveOn){
+      for (const w of solar){
+        w.theta += dt * w.omega;
+        for (const m of w.moons) m.phase += dt * m.omega;
+      }
+      simulate(dt);
+    }
+    paint();
+    requestAnimationFrame(step);
+  }
+  function simulate(dt){
+    simAcc += dt;
+    if (simAcc < 0.5) return;
+    simAcc = 0;
+    if (!solar.length) return;
+    const w = solar[Math.floor(Math.random() * solar.length)];
+    if (!w.moons.length) return;
+    const m = w.moons[Math.floor(Math.random() * w.moons.length)];
+    m.act = Math.min(400, m.act + 14 + Math.random()*26);
+    w.activity = Math.min(1400, w.activity + 20 + Math.random()*40);
+    m.flare = 1; w.flare = Math.min(1, w.flare + 0.7);
+    liveNick = m.nick;
+    $("#hudLive").textContent = m.nick;
+    if (w.ch === current && Math.random() < 0.55){
+      const now = new Date();
+      const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+      const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
+      addRow(t, m.nick, line, false);
+      (HISTORY[w.ch.key] = HISTORY[w.ch.key] ?? []).push([t, m.nick, line]);
+    } else if (w.ch !== current){
+      w.ch.unread = (w.ch.unread || 0) + 1;
+      renderRail();
+    }
+    for (const s of solar){
+      for (const mm of s.moons) mm.act *= 0.9992;
+      s.activity *= 0.9994; s.flare *= 0.95;
+    }
+  }
+
+  /* ----------------------------------------------------------------- render */
+  function renderNets(){
+    $("#netList").replaceChildren(...NETWORKS.map(n => {
+      const b = document.createElement("button");
+      b.className = "net" + (n.id === net.id ? " active" : "");
+      b.innerHTML = `<span class="dot"></span>${n.name}`;
+      b.onclick = () => { net = n; buildSystem(); renderNets(); renderRail(); select(current); };
+      return b;
+    }));
+  }
+  function renderRail(){
+    const mk = ch => {
+      const b = document.createElement("button");
+      b.className = "chan" + (ch === current ? " active" : "");
+      b.innerHTML = `<span class="hash">#</span><span>${ch.key.slice(1)}</span>` +
+        (ch.unread ? `<span class="badge">${ch.unread}</span>`
+                   : `<span style="color:var(--dim);font-family:var(--mono);font-size:10.5px">${ch.users.length}</span>`);
+      b.onclick = () => select(ch);
+      return b;
+    };
+    $("#chanList").replaceChildren(...channels.map(mk));
+  }
+  function renderLog(){
+    const log = $("#log");
+    log.replaceChildren();
+    for (const [t, nick, text] of (HISTORY[current.key] ?? [])) addRow(t, nick, text, false, log);
+    log.scrollTop = log.scrollHeight;
+  }
+  function addRow(t, nick, text, me, into){
+    const log = into || $("#log");
+    const row = document.createElement("div");
+    row.className = "row" + (me ? " me" : "");
+    row.dataset.nick = nick;
+    row.innerHTML = `<span class="t">${t}</span><span class="m"><span class="nick" style="color:hsl(${HUE[nick] ?? 0} 75% 68%)">${nick}</span> ${text.replace(/</g,"&lt;")}</span>`;
+    log.appendChild(row);
+    log.scrollTop = log.scrollHeight;
+    return row;
+  }
+  function addSystem(text){
+    const log = $("#log");
+    const row = document.createElement("div");
+    row.className = "row sys";
+    row.innerHTML = `<span class="m">${text}</span>`;
+    log.appendChild(row); log.scrollTop = log.scrollHeight;
+  }
+  function addAi(text){
+    const log = $("#log");
+    const row = document.createElement("div");
+    row.className = "row ai";
+    row.innerHTML = `<span class="t" style="color:var(--accent-dim)">ai</span><span class="m"><span class="tag">assistant</span>${text}</span>`;
+    log.appendChild(row); log.scrollTop = log.scrollHeight;
+  }
+  function flashNick(nick){
+    const log = $("#log");
+    const rows = [...log.querySelectorAll(".row")].filter(r => r.dataset.nick === nick);
+    if (!rows.length) return;
+    rows.forEach(r => { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); });
+    const target = rows[rows.length-1];
+    log.scrollTop = Math.max(0, target.offsetTop - log.clientHeight/2);
+  }
+  function select(ch){
+    current = ch;
+    ch.unread = 0;
+    $("#talkName").textContent = ch.key;
+    $("#talkTopic").textContent = ch.topic;
+    $("#hudChan") && ($("#hudChan").textContent = ch.key);
+    $("#input").placeholder = `Message ${ch.key}  (Enter to send)`;
+    $("#aiSummary").replaceChildren(...(SUMMARIES[ch.key] ?? ["Nothing to summarise yet."]).map(s => {
+      const li = document.createElement("li"); li.textContent = s; return li;
+    }));
+    $("#aiActs").replaceChildren(...(ACTIONS[ch.key] ?? [["Catch me up","log"]]).map(([label]) => {
+      const b = document.createElement("button");
+      b.className = "act"; b.type = "button";
+      b.innerHTML = `<span>${label}</span><span class="arrow">→</span>`;
+      b.onclick = () => { addAi(`Working on “${label}”…`); setTimeout(() => addAi(demoAnswer(label)), 620); };
+      return b;
+    }));
+    renderRail(); renderLog();
+  }
+
+  /* -------------------------------------------------------------------- ai */
+  let cfg = { provider:"openrouter", model:MODELS.openrouter[0], key:"", enabled:false };
+  const hasKey = () => cfg.key.trim().length > 0;
+  function aiStatus(){
+    const el = $("#aiStatus");
+    if (!hasKey()){ el.textContent = "local · demo"; el.style.color = "var(--dim)"; }
+    else { el.textContent = `${cfg.provider} · ${cfg.model.split("/").pop()}`; el.style.color = "var(--accent-soft)"; }
+    $("#aiMeta").textContent = hasKey() ? `last 50 messages · ${cfg.model}` : "last 50 messages · built-in demo summariser";
+    $("#aiNoKey").style.display = hasKey() ? "none" : "flex";
+  }
+  function demoAnswer(prompt){
+    const p = prompt.toLowerCase();
+    if (p.includes("summar") || p.includes("catch")) return (SUMMARIES[current.key] ?? []).join(" ");
+    if (p.includes("reply") || p.includes("draft"))
+      return `Draft for ${current.key}: “the solar system view is the part people screenshot — size-equals-activity is the thing it explains that a channel list cannot.”`;
+    if (p.includes("explain"))
+      return "Short version: if the Blood UI stack holds up on Windows the whole client is one language. If it does not, the socket and protocol layer stays Blood and only the window falls back to Rust.";
+    if (p.includes("search"))
+      return `3 matches for that in ${current.key}: the client concept, the renderer question, and the no-install build.`;
+    return `On ${current.key}: ${(SUMMARIES[current.key] ?? ["nothing yet"])[0]} (demo answer — no key set, so nothing left this machine)`;
+  }
+
+  /* ------------------------------------------------------------------ wire */
+  $("#liveToggle").onclick = e => {
+    liveOn = !liveOn;
+    e.currentTarget.setAttribute("aria-pressed", String(liveOn));
+  };
+  $("#aiToggle").onclick = e => {
+    const on = $("#body").classList.toggle("ai-open");
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    cfg.enabled = on;
+    resize();
+  };
+  $("#openSettings").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
+  $("#closeModal").onclick = $("#cancelBtn").onclick = () => $("#scrim").classList.remove("show");
+  $("#scrim").addEventListener("click", e => { if (e.target === $("#scrim")) $("#scrim").classList.remove("show"); });
+  addEventListener("keydown", e => { if (e.key === "Escape") $("#scrim").classList.remove("show"); });
+  function syncModal(){
+    document.querySelectorAll("#providers button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === cfg.provider)));
+    $("#keyField").value = cfg.key;
+    $("#modelSel").replaceChildren(...MODELS[cfg.provider].map(m => new Option(m, m)));
+    $("#modelSel").value = cfg.model;
+    $("#aiEnableLine").classList.toggle("on", cfg.enabled);
+    $("#testOut").className = "testout";
+    $("#testOut").textContent = hasKey() ? "key present — run a test" : "no key entered — the panel uses the built-in demo summariser";
+  }
+  document.querySelectorAll("#providers button").forEach(b => b.onclick = () => {
+    cfg.provider = b.dataset.p; cfg.model = MODELS[cfg.provider][0]; cfg.key = "";
+    syncModal(); $("#testOut").textContent = "provider changed — enter a key for it";
+  });
+  $("#keyField").oninput = e => { cfg.key = e.target.value; };
+  $("#revealBtn").onclick = () => {
+    const f = $("#keyField");
+    f.type = f.type === "password" ? "text" : "password";
+    $("#revealBtn").textContent = f.type === "password" ? "show" : "hide";
+  };
+  $("#clearKeyBtn").onclick = () => {
+    cfg.key = ""; $("#keyField").value = "";
+    $("#testOut").className = "testout";
+    $("#testOut").textContent = "key cleared — back to the demo summariser";
+  };
+  $("#modelSel").onchange = e => { cfg.model = e.target.value; };
+  $("#aiEnableLine").onclick = () => {
+    cfg.enabled = !cfg.enabled;
+    $("#aiEnableLine").classList.toggle("on", cfg.enabled);
+  };
+  $("#testBtn").onclick = () => {
+    const out = $("#testOut");
+    if (!hasKey()){ out.className = "testout"; out.textContent = "no key entered — nothing to test"; return; }
+    out.className = "testout"; out.textContent = `testing ${cfg.provider} · ${cfg.model} …`;
+    setTimeout(() => {
+      out.className = "testout ok";
+      out.textContent = `ok — ${cfg.model} answered in 412 ms (prototype: no request was actually sent)`;
+    }, 700);
+  };
+  $("#saveBtn").onclick = () => {
+    cfg.enabled = true;
+    $("#body").classList.add("ai-open");
+    $("#aiToggle").setAttribute("aria-pressed", "true");
+    $("#scrim").classList.remove("show");
+    aiStatus(); resize();
+    addSystem(hasKey()
+      ? `AI assistant enabled — ${cfg.provider} · ${cfg.model}. The key stays in memory for this session only.`
+      : "AI assistant enabled — running the built-in demo summariser. Add a key in Settings for real model answers.");
+  };
+  $("#aiNoKeyBtn").onclick = () => { $("#scrim").classList.add("show"); syncModal(); };
+  const askRun = () => {
+    const q = $("#aiAsk").value.trim();
+    if (!q) return;
+    addAi(demoAnswer(q)); $("#aiAsk").value = "";
+  };
+  $("#aiAskBtn").onclick = askRun;
+  $("#aiAsk").addEventListener("keydown", e => { if (e.key === "Enter") askRun(); });
+  $("#composer").onsubmit = e => {
+    e.preventDefault();
+    const v = $("#input").value.trim();
+    if (!v) return;
+    const now = new Date();
+    const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+    addRow(t, "you", v, true);
+    (HISTORY[current.key] = HISTORY[current.key] ?? []).push([t, "you", v]);
+    $("#input").value = "";
+    const w = solar.find(s => s.ch === current);
+    if (w && w.moons.length){
+      const m = w.moons[Math.floor(Math.random()*w.moons.length)];
+      m.flare = 1; w.flare = 1;
+      const reply = (SPEAKERS_OF(w))[Math.floor(Math.random()* Math.max(1, w.moons.length - (w.moons.some(x=>x.you)?1:0)))];
+      setTimeout(() => {
+        const t2 = new Date();
+        const tt = String(t2.getHours()).padStart(2,"0") + ":" + String(t2.getMinutes()).padStart(2,"0");
+        const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
+        addRow(tt, reply.nick, line, false);
+        (HISTORY[current.key] = HISTORY[current.key] ?? []).push([tt, reply.nick, line]);
+        reply.flare = 1; w.activity += 30;
+        liveNick = reply.nick; $("#hudLive").textContent = reply.nick;
+      }, 900 + Math.random()*900);
+    }
+  };
+  function SPEAKERS_OF(w){
+    const pool = w.moons.filter(m => !m.you);
+    return pool.length ? pool : w.moons;
+  }
+  $("#input").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#composer").requestSubmit(); }
+  });
+
+  /* --------------------------------------------------------------- camera IO */
+  const sky = $("#sky"), tip = $("#tip");
+  let hover = null;
+  function pick(mx, my){
+    let best = null, bestD = 1e9;
+    for (const it of hit){
+      const d = Math.hypot(it.x - mx, it.y - my);
+      if (d <= Math.max(10, it.r + 6) && d < bestD){ best = it; bestD = d; }
+    }
+    return best;
+  }
+  sky.addEventListener("pointermove", e => {
+    const r = sky.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (dragging){
+      yaw   += (e.clientX - lastX) * 0.006;
+      pitch  = Math.max(-1.35, Math.min(0.55, pitch + (e.clientY - lastY) * 0.005));
+      lastX = e.clientX; lastY = e.clientY;
+      return;
+    }
+    hover = pick(mx, my);
+    if (hover){
+      let html;
+      if (hover.kind === "world"){
+        html = `<b>${hover.w.ch.key}</b> · ${hover.w.moons.length} in here · activity ${Math.round(hover.w.activity)}<br>` +
+               `<span style="color:var(--dim)">${hover.w.ch.topic}</span>`;
+      } else {
+        html = `<b>${hover.m.nick}</b> in ${hover.w.ch.key} · activity ${Math.round(hover.m.act)}`;
+      }
+      tip.innerHTML = html;
+      tip.style.display = "block";
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = Math.min(W - tw - 8, mx + 14) + "px";
+      tip.style.top  = Math.min(H - th - 8, my + 14) + "px";
+    } else tip.style.display = "none";
+  });
+  sky.addEventListener("pointerleave", () => { tip.style.display = "none"; hover = null; });
+  sky.addEventListener("pointerdown", e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    sky.classList.add("dragging"); try { sky.setPointerCapture(e.pointerId); } catch(_){}
+  });
+  sky.addEventListener("pointerup", e => {
+    sky.classList.remove("dragging");
+    try { sky.releasePointerCapture(e.pointerId); } catch(_){}
+    const r = sky.getBoundingClientRect();
+    const it = pick(e.clientX - r.left, e.clientY - r.top);
+    const moved = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+    dragging = false;
+    if (it && moved < 5){
+      if (it.kind === "world" && it.w.ch !== current) select(it.w.ch);
+      else if (it.kind === "moon") flashNick(it.m.nick);
+    }
+  });
+  sky.addEventListener("wheel", e => {
+    e.preventDefault();
+    zoom = Math.max(0.55, Math.min(2.6, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+  }, { passive:false });
+  $("#zIn").onclick  = () => { zoom = Math.min(2.6, zoom * 1.16); };
+  $("#zOut").onclick = () => { zoom = Math.max(0.55, zoom / 1.16); };
+  $("#zReset").onclick = () => { yaw = 0.75; pitch = -0.44; zoom = 1; };
+
+  /* ------------------------------------------------------------------ boot */
+  addEventListener("resize", resize);
+  renderNets();
+  buildSystem();
+  renderRail();
+  select(channels[0]);
+  aiStatus();
+  resize();
+  requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>
