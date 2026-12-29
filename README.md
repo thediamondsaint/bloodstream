@@ -51,6 +51,10 @@ Rust becomes the fallback for a single component at worst, not the default.
 | [`orbit-v1.html`](orbit-v1.html) | The first flat-orbit version (one core = one channel). |
 | [`assets/`](assets/) | Four concept renders + the screenshot of the real Blood window above. |
 | [`blood-probe/`](blood-probe/) | The Blood project that proves the native UI path on Windows. |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | The model, the render loop, the hidden-tab fix, and the known limits. |
+| [`AUDIT.md`](AUDIT.md) | Three independent reviews of this build, and the triage. |
+| [`CHANGELOG.md`](CHANGELOG.md) | What changed, per build stamp. |
+| [`tools/ship.ps1`](tools/ship.ps1) | The ship gate: docs check, commit, push, then prove the live site serves the build. |
 
 ### The prototype — the galaxy
 
@@ -214,6 +218,20 @@ part that must be right, and it is the part Blood makes pleasant.
   point on one machine, not a support guarantee.
 - Only text rendering is proven in the Blood window so far. Shaders, textures and a real 3D
   scene inside `ui` are the next thing to spike.
+
+## Keeping it current
+
+Every change ships the same way:
+
+1. bump `const BUILD` in `index.html` (the header shows it, so the running page says which
+   build it is)
+2. add a matching section to [`CHANGELOG.md`](CHANGELOG.md)
+3. `pwsh -File tools/ship.ps1 -Message "…"`
+
+`tools/ship.ps1` will not push when the changelog has no entry for the build it is shipping.
+After pushing it waits for the Pages build and greps the live page for that build string, so
+the code, the documentation and the deployed site are checked against each other instead of
+assumed to agree. The design and architecture notes live in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Licence
 

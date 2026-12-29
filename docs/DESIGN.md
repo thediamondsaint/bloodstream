@@ -1,0 +1,100 @@
+# Design notes
+
+## The model
+
+| Body | Means | Size is |
+|---|---|---|
+| Galaxy — a three-armed spiral with a core, dust lanes, a faint disc population and a slow rotation | an IRC **server** | total activity on it |
+| Star — on an arm, with a halo, diffraction spikes and its own system | a **channel** | that channel's activity |
+| Planet — orbiting its star on a drawn ring | a **person** in that channel | that person's activity |
+
+The point of the mapping is that **every quantity you can see is a quantity you can act on**.
+A star's size is how busy the channel is, so the shape of the galaxy *is* the state of the
+server, read at a glance, without a list.
+
+Orbit rings are not decoration. A ring is the link between a person and the channel they are
+in, and it is the thing that lights up when they speak, so the eye can follow a conversation
+around the screen without reading a single line of text.
+
+## One event, two views
+
+Everything hangs off a single function, `speak(star, pl)`:
+
+1. the planet's `act` goes up, `speak` and `ripple` are set to 1
+2. the star's `activity` goes up, `speak` and `flare` are set
+3. if that star is the channel being read, the line is appended to the transcript
+4. otherwise the star takes an unread pip and the rail updates
+
+The renderer reads those fields — `pl.speak` drives the planet's flare and the ring's
+brightness, `pl.ripple` drives the expanding ring, `s.speak` drives the star's halo and spikes,
+and `act` drives every size through `actNorm`. So a message and its visual reaction are the
+same event, and they can never disagree or drift apart.
+
+The same function is called by the simulation, by the composer (when you send), and by
+clicking a person in the People tab.
+
+## Rendering
+
+One canvas, one `paint()`, one `advance(dt, doPaint)`.
+
+- **Camera** — `cam` holds the current yaw, pitch, zoom and look-at point; `goal` holds where
+  it should be. Each frame eases `cam` toward `goal` with `k = 1 - exp(-6.5·dt)`, so every
+  camera change is smooth and frame-rate independent. `project()` does the yaw/pitch rotation,
+  a perspective divide with the divisor clamped well clear of the depth range, and the screen
+  scale.
+- **Depth sorting** — stars, planets and the core go into one array sorted by projected `z`,
+  so a planet genuinely passes behind its star. Orbits and trails are drawn first, labels last.
+- **Culling** — each star is projected once per frame into `sproj` and reused for rings,
+  bodies and culling. Anything further than 460px outside the viewport is skipped, which is
+  what stops a distant orbit ring from drawing a stray arc across the screen.
+- **Cost control** — no `shadowBlur` in the hot path (glow is radial gradients with
+  `lighter`); radius-gated gradient drawing, so a planet under ~2.6px is a flat circle; the
+  `quality` setting drops the glow, halves the ring segments and the dust, and thins the disc
+  population.
+
+## The loop, and the hidden-tab bug
+
+`requestAnimationFrame` does not run in a backgrounded tab. The first version put the whole
+simulation inside it, which meant the client silently stopped receiving messages the moment
+the tab lost focus — fatal for a chat client. There are now two drivers:
+
+- `step(ts)` on rAF: `advance(dt, true)` — move the world, then paint.
+- a `setInterval` every 400ms that checks `performance.now() - lastRaf`; if rAF has gone quiet
+  it calls `advance(dt, false)` — move the world, do not paint.
+
+One scheduler owns the rAF chain (a paint helper must never call `requestAnimationFrame`), and
+the world keeps time either way.
+
+## Preferences
+
+`localStorage` only, two keys: `orbchat.gfx` and `orbchat.chat`. Nothing sensitive is stored —
+the AI key deliberately lives in memory for the session and is never written down.
+
+## The Blood path
+
+Blood 0.0.26 builds and opens a native D3D12 window on this machine (`blood-probe/`), so the
+protocol layer and the renderer can plausibly ship in one language. Rust remains the fallback
+for one seam only: TLS, because Blood's own docs mark its crypto unaudited. This prototype is
+the design reference for that build, not the build itself.
+
+## Updating it
+
+Documentation and deployment are gated together:
+
+1. bump `const BUILD` in `index.html`
+2. add a matching section to `CHANGELOG.md`
+3. `pwsh -File tools/ship.ps1 -Message "…"`
+
+The script refuses to push when the changelog has no entry for the current build, then waits
+for the Pages build and greps the live page for the build string. "Pushed" and "live" are
+different claims; this checks the second one.
+
+## Known limits
+
+- The transcript is a mock — there is no IRC connection yet. The galaxy is driven by a
+  simulation whose shape matches what a real session would produce.
+- Only text rendering was proven inside Blood's own UI stack; shaders, textures and a real 3D
+  scene there are still an open spike.
+- No persistence of anything but preferences; no accounts, no history on disk.
+- The label de-clutter is greedy, not optimal — on a dense screen a low-priority label can win
+  a spot that a slightly more important one would have used better.

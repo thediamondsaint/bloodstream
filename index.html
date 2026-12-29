@@ -39,6 +39,7 @@
   .brand .core{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fff,#ffd08a 32%,var(--star) 55%,#c25a12 78%,#6d2406);box-shadow:0 0 14px rgba(255,180,80,.65)}
   .brand small{color:var(--dim);font-weight:500;letter-spacing:0}
   .netstate{display:flex;align-items:center;gap:7px;color:var(--muted);font-family:var(--mono);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .netstate.demo .dot{background:var(--warn);box-shadow:0 0 8px var(--warn)}
   .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);flex:none}
   .grow{flex:1}
   .tb{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -56,7 +57,7 @@
 
   .body{display:grid;grid-template-columns:246px minmax(0,1fr) var(--chatw,372px);min-height:0}
   .body.wide{--chatw:520px}
-  @media (max-width:1240px){ .body{grid-template-columns:216px minmax(0,1fr) 330px} }
+  @media (max-width:1240px){ .body{grid-template-columns:216px minmax(0,1fr) 330px} .body.wide{grid-template-columns:216px minmax(0,1fr) 470px} }
   @media (max-width:1040px){ .legend,.hint{display:none} }
 
   /* ---------------- left rail ---------------- */
@@ -113,7 +114,7 @@
   .tabs button{flex:1;padding:10px 6px;color:var(--muted);font-size:12.3px;border-bottom:2px solid transparent}
   .tabs button:hover{color:var(--ink)}
   .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
-  .pane{display:none;flex-direction:column;min-height:0;flex:1}
+  .pane{display:none;flex-direction:column;min-height:0;flex:1;position:relative}
   .pane.on{display:flex}
   .talkhead{display:flex;align-items:center;gap:9px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
   .talkhead .name{font-weight:650}
@@ -125,9 +126,9 @@
   .seg button:last-child{border-right:0}
   .seg button.on{background:rgba(224,32,58,.15);color:var(--accent-soft)}
   .seg button:hover{color:var(--ink)}
-  .log{flex:1;overflow-y:auto;padding:10px 12px}
-  .row{display:grid;gap:9px;border-radius:6px;margin-bottom:2px;font-family:var(--mono);font-size:12.3px;line-height:1.6;position:relative}
-  .row .t{color:#4a4350;font-size:11px;padding-top:2px;text-align:right}
+  .log{flex:1;overflow-y:auto;padding:10px 12px;font-size:12.3px}
+  .row{display:grid;gap:9px;border-radius:6px;margin-bottom:2px;font-family:var(--mono);font-size:inherit;line-height:1.6;position:relative}
+  .row .t{color:#6e6775;font-size:.89em;padding-top:2px;text-align:right}
   .row .m{word-wrap:break-word;overflow-wrap:anywhere;min-width:0}
   .row .m .nick{font-weight:600}
   .row .av{display:none;width:10px;height:10px;border-radius:50%;flex:none}
@@ -158,7 +159,12 @@
   .composer textarea{flex:1;resize:none;height:38px;max-height:130px;background:#0b0910;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-family:var(--mono);font-size:12.3px}
   .composer textarea:focus{outline:none;border-color:var(--accent-dim);box-shadow:0 0 0 3px rgba(224,32,58,.12)}
   .send{background:var(--accent);color:#fff;border-radius:9px;padding:10px 15px;font-weight:600}
-  .send:hover{background:var(--accent-soft)}
+  .send:hover{background:var(--accent-soft);color:#210a12}
+  :focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px;border-radius:6px}
+  .jump{position:absolute;left:50%;transform:translateX(-50%);bottom:62px;background:var(--accent);color:#fff;
+        border-radius:999px;padding:5px 13px;font-size:11.5px;font-family:var(--mono);display:none;z-index:4;
+        box-shadow:0 6px 18px rgba(0,0,0,.5)}
+  .jump.on{display:block}
 
   .people{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
   .person{display:grid;grid-template-columns:14px 1fr auto;gap:9px;align-items:center;padding:7px 8px;border-radius:8px;text-align:left}
@@ -228,6 +234,7 @@
   .testbtn:hover{background:rgba(224,32,58,.12)}
   .testout{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:8px}
   .testout.ok{color:var(--ok)}
+  .testout.warn{color:var(--warn)}
   .mfoot{display:flex;justify-content:flex-end;gap:9px;padding:13px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#0f0d12}
   .mfoot .ghost{padding:9px 15px;border-radius:9px;border:1px solid var(--line);color:var(--muted)}
   .mfoot .ghost:hover{color:var(--ink)}
@@ -251,8 +258,8 @@
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><span class="core"></span>OrbChat <small>galaxy</small></div>
-    <div class="netstate"><span class="dot"></span><span id="connLabel"></span></div>
+    <div class="brand"><span class="core"></span>OrbChat <small>galaxy · <span id="build"></span></small></div>
+    <div class="netstate demo" id="netstate"><span class="dot"></span><span id="connLabel"></span></div>
     <div class="grow"></div>
     <div class="tb" id="viewSeg" title="Camera view">
       <button data-v="galaxy" class="on">Galaxy</button>
@@ -335,6 +342,7 @@
           </div>
         </div>
         <div class="log mode-compact" id="log"></div>
+        <button class="jump" id="jump" type="button">new messages ↓</button>
         <form class="composer" id="composer">
           <textarea id="input" placeholder="Message #dev  (Enter to send)" aria-label="Message"></textarea>
           <button class="send" type="submit">Send</button>
@@ -437,6 +445,9 @@
   const $$ = s => [...document.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  // Bump this on every ship. tools/ship.ps1 pushes, waits for Pages, then greps the live
+  // page for this exact string, so a deploy is never assumed — it is verified.
+  const BUILD = "2026.12.28.5";
 
   /* ============================== themes ============================== */
   const THEMES = {
@@ -459,7 +470,7 @@
     { id:"twistednet", name:"TwistedNet", host:"irc.twistednet.org:6697",
       channels:[
         { key:"#dev",        topic:"Code, Build, Ship.",
-          users:[["Saint",300],["BloodBot",40],["Jessica",260],["Koragg",120],["cman2",60],["DarthOreo",70]] },
+          users:[["Saint",300],["BloodBot",40],["Jessica",260],["Koragg",120],["cman2",60],["DarthOreo",70],["you",210]] },
         { key:"#twisted",    topic:"Everything and nothing.", unread:12,
           users:[["mayhem",20],["slick-rick",90],["sukitfup",160],["n0ne",80],["z0rg0",55]] },
         { key:"#blood",      topic:"The Blood language. Pre-alpha, behave.", unread:3,
@@ -467,13 +478,13 @@
         { key:"#lounge",     topic:"Off topic, on brand.",
           users:[["DemonaL",60],["Pop",110],["ChaoS",40],["Robz10",70],["jiggawatt",95]] },
         { key:"#help",       topic:"Ask here, someone knows.", unread:5,
-          users:[["Kohlrak",200],["sukitfup",60],["Guest19762",20]] },
+          users:[["Kohlrak",200],["sukitfup",60],["Guest19762",20],["you",40]] },
         { key:"#twistednet", topic:"Network news and outages.",
-          users:[["Spyke",110],["mayhem",30],["slick-rick",45]] },
+          users:[["Spyke",110],["mayhem",30],["slick-rick",45],["you",50]] },
         { key:"#gaming",     topic:"What are you playing",
-          users:[["Shadow",85],["Crowns",120],["Robz10",65],["Saphir",40]] },
+          users:[["Shadow",85],["Crowns",120],["Robz10",65],["Saphir",40],["you",75]] },
         { key:"#music",      topic:"Now playing",
-          users:[["Pop",70],["flippy",150],["z0rg0",35]] },
+          users:[["Pop",70],["flippy",150],["z0rg0",35],["you",60]] },
       ] },
     { id:"libera", name:"Libera", host:"irc.libera.chat:6697",
       channels:[
@@ -486,7 +497,7 @@
         { key:"#linux",  topic:"Kernel and userspace",
           users:[["torvalds",240],["gregkh",120],["you",60],["arnd",50]] },
         { key:"#net",    topic:"Networking, protocols, packets",
-          users:[["Khaled",90],["jwz",100]] },
+          users:[["Khaled",90],["jwz",100],["you",55]] },
       ] },
   ];
   const HISTORY = {
@@ -585,7 +596,10 @@
   let galaxyAngle = 0;
 
   const hash = s => { let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0); };
-  const actNorm = v => clamp(v / 260, 0, 1);
+  // A channel's activity is the sum of its members, so it needs its own scale — a shared
+  // one saturates every busy channel at maximum size and the encoding stops meaning anything.
+  const memberNorm = v => clamp(v / 260, 0, 1);
+  const chanNorm   = v => clamp(v / 900, 0, 1);
 
   function buildGalaxy(){
     const chs = net.channels;
@@ -648,7 +662,7 @@
     $("#hudPlanets").textContent = String(stars.reduce((a,s) => a + s.planets.length, 0));
     $("#railStars").textContent = stars.length + " stars";
     $("#railPlanets").textContent = stars.reduce((a,s)=>a+s.planets.length,0) + " planets";
-    $("#connLabel").textContent = "connected · " + net.host;
+    $("#connLabel").textContent = "demo · no IRC connection · " + net.host;
     $("#galCount").textContent = NETWORKS.length + " known";
   }
 
@@ -689,7 +703,10 @@
   }
 
   /* ============================== painting ============================== */
-  let hit = [], t0 = 0, hover = null;
+  let hit = [], t0 = 0, hoverKey = "", selectedKey = "", hoverNow = null;
+  // Stable identity for a body. The hit list is rebuilt every frame, so comparing object
+  // references for hover or selection silently stops matching after a repaint — compare keys.
+  const bodyKey = it => it.kind === "star" ? "s:" + it.s.ch.key : "p:" + it.s.ch.key + ":" + it.pl.nick;
   const ctx = () => $("#sky").getContext("2d");
 
   function simOfPlanet(s, pl){
@@ -752,9 +769,9 @@
     // galactic core
     const core = project({x:0,y:0,z:0});
     g.save(); g.globalCompositeOperation = "lighter";
-    const cr = Math.max(18, 62 * cam.zoom * core.k);
+    const cr = Math.max(16, 54 * cam.zoom * core.k);
     const cg = g.createRadialGradient(core.x, core.y, 0, core.x, core.y, cr*3.2);
-    cg.addColorStop(0, "rgba(255,240,215,.55)");
+    cg.addColorStop(0, "rgba(255,240,215,.50)");
     cg.addColorStop(.18, "rgba(255,200,140,.30)");
     cg.addColorStop(.5, T.disc);
     cg.addColorStop(1, "rgba(0,0,0,0)");
@@ -789,6 +806,7 @@
       }
     }
     items.sort((a,b) => a.z - b.z);
+    hoverNow = hoverKey ? (items.find(it => bodyKey(it) === hoverKey) || null) : null;
 
     hit = [];
     const labels = [];
@@ -815,12 +833,12 @@
         g.globalAlpha = alpha; g.fillStyle = colour; g.fillText(text, x, y); g.globalAlpha = 1;
       };
       const starItems = labels.slice().sort((a,b) => {
-        const rank = it => it.s.ch === current ? 1e9 : it === hover ? 9e8 : it.s.activity;
+        const rank = it => it.s.ch === current ? 1e9 : it === hoverNow ? 9e8 : it.s.activity;
         return rank(b) - rank(a);
       });
       for (const it of starItems){
         const sel = it.s.ch === current;
-        if (!(gfx.labels === "always" || sel || it === hover || zoomed)) continue;
+        if (!(gfx.labels === "always" || sel || it === hoverNow || zoomed)) continue;
         label(it.x, it.y + 13*it.k + 10, it.s.ch.key,
               `600 ${Math.max(10, 12*it.k)}px ui-monospace,monospace`,
               sel ? "#fff" : "rgba(232,226,240,.86)", sel ? 1 : 0.72);
@@ -828,7 +846,7 @@
       const planetItems = items.filter(it => it.kind === "planet").sort((a,b) => b.pl.act - a.pl.act);
       for (const it of planetItems){
         const near = it.s === focus || (focus && Math.hypot(it.s.x-focus.x, it.s.z-focus.z) < 3.2);
-        if (!(near || it === hover || cam.zoom > 3.1)) continue;
+        if (!(near || it === hoverNow || cam.zoom > 3.1)) continue;
         label(it.x, it.y + 10*it.k + 8, it.pl.nick,
               `500 ${Math.max(9.5, 10*it.k)}px ui-monospace,monospace`,
               "rgba(232,226,240,.8)", 0.8);
@@ -911,9 +929,23 @@
     }
   }
 
+  // Tapered lens between two points. A star's diffraction spikes should read as light
+  // falling off, not as two guide-lines left on by the renderer.
+  function flarePath(g, x0, y0, x1, y1, wid){
+    const dx = x1 - x0, dy = y1 - y0;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len * wid, ny = dx / len * wid;
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.quadraticCurveTo(mx + nx, my + ny, x1, y1);
+    g.quadraticCurveTo(mx - nx, my - ny, x0, y0);
+    g.closePath();
+  }
+
   function drawStar(g, it, depth){
     const s = it.s;
-    const target = 0.17 + 0.38 * actNorm(s.activity);
+    const target = 0.17 + 0.40 * chanNorm(s.activity);
     s.size += (target - s.size) * 0.05;
     s.flare = Math.max(0, s.flare - 0.014);
     s.speak = Math.max(0, s.speak - 0.02);
@@ -931,9 +963,11 @@
       g.restore();
     }
 
-    if (it === hover || s.ch === current){
+    if (it === hoverNow || s.ch === current || bodyKey(it) === selectedKey){
       g.beginPath(); g.arc(it.x, it.y, R*1.9, 0, Math.PI*2);
-      g.strokeStyle = s.ch === current ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.35)";
+      g.strokeStyle = s.ch === current ? "rgba(255,255,255,.75)"
+                    : bodyKey(it) === selectedKey ? "rgba(255,255,255,.55)"
+                    : "rgba(255,255,255,.35)";
       g.lineWidth = 1.4; g.stroke();
     }
 
@@ -948,14 +982,16 @@
     } else {
       g.beginPath(); g.arc(it.x, it.y, R, 0, Math.PI*2); g.fillStyle = `hsl(${s.hue} 90% 70%)`; g.fill();
     }
-    // star spikes
+    // star spikes — tapered flares, not crosshairs
     if (R > 5){
+      g.save();
       g.globalCompositeOperation = "lighter";
-      const sp = R*(2.1 + (s.speak||0)*1.4);
-      g.strokeStyle = `hsla(${s.hue} 95% 82% / ${0.35*bright})`;
-      g.lineWidth = Math.max(0.8, R*0.09);
-      g.beginPath(); g.moveTo(it.x-sp,it.y); g.lineTo(it.x+sp,it.y); g.moveTo(it.x,it.y-sp); g.lineTo(it.x,it.y+sp); g.stroke();
-      g.globalCompositeOperation = "source-over";
+      const sp = R*(2.2 + (s.speak||0)*1.3);
+      const wid = Math.max(1.0, R*0.13);
+      g.fillStyle = `hsla(${s.hue} 95% 86% / ${0.40*bright})`;
+      flarePath(g, it.x - sp, it.y, it.x + sp, it.y, wid); g.fill();
+      flarePath(g, it.x, it.y - sp, it.x, it.y + sp, wid); g.fill();
+      g.restore();
     }
     g.restore();
 
@@ -969,7 +1005,7 @@
 
   function drawPlanet(g, it, depth){
     const pl = it.pl, s = it.s;
-    const target = 0.040 + 0.080 * actNorm(pl.act);
+    const target = 0.040 + 0.080 * memberNorm(pl.act);
     pl.size += (target - pl.size) * 0.05;
     pl.speak = Math.max(0, pl.speak - 0.022);
     pl.ripple = Math.max(0, pl.ripple - 0.016);
@@ -1000,6 +1036,18 @@
     if (pl.you){
       g.beginPath(); g.arc(it.x, it.y, R*2, 0, Math.PI*2);
       g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1.1; g.stroke();
+    }
+    // selection is a steady bracket; it is NOT the speech effect. Looking at somebody must
+    // never make them appear to talk.
+    if (bodyKey(it) === selectedKey){
+      const b = R * 2.1;
+      g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(it.x - b, it.y - b*0.55); g.lineTo(it.x - b, it.y - b); g.lineTo(it.x - b*0.55, it.y - b);
+      g.moveTo(it.x + b*0.55, it.y - b); g.lineTo(it.x + b, it.y - b); g.lineTo(it.x + b, it.y - b*0.55);
+      g.moveTo(it.x + b, it.y + b*0.55); g.lineTo(it.x + b, it.y + b); g.lineTo(it.x + b*0.55, it.y + b);
+      g.moveTo(it.x - b*0.55, it.y + b); g.lineTo(it.x - b, it.y + b); g.lineTo(it.x - b, it.y + b*0.55);
+      g.stroke();
     }
     g.restore();
   }
@@ -1100,12 +1148,14 @@
     star.speak = 1; star.flare = Math.min(1, star.flare + 0.6);
     liveNick = pl.nick;
     $("#hudLive").textContent = pl.nick;
-    if (star.ch === current){
-      const now = new Date();
-      const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
-      const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
-      pushLine(t, pl.nick, line, false);
-    } else {
+    const now = new Date();
+    const t = String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0");
+    const line = AMBIENT[Math.floor(Math.random()*AMBIENT.length)];
+    // The line is stored for its own channel either way: an unread pip that opens onto an
+    // empty transcript is a lie.
+    (HISTORY[star.ch.key] = HISTORY[star.ch.key] ?? []).push([t, pl.nick, line]);
+    if (star.ch === current) addRow(t, pl.nick, line, false);
+    else {
       star.ch.unread = (star.ch.unread || 0) + 1;
       renderSystems();
     }
@@ -1117,8 +1167,12 @@
     (HISTORY[current.key] = HISTORY[current.key] ?? []).push([t, nick, text]);
     addRow(t, nick, text, me);
   }
+  const nearBottom = () => { const l = $("#log"); return l.scrollHeight - l.scrollTop - l.clientHeight < 56; };
+  function showJump(){ $("#jump").classList.add("on"); }
+  function hideJump(){ $("#jump").classList.remove("on"); }
   function addRow(t, nick, text, me){
     const log = $("#log");
+    const stick = nearBottom();
     const prev = log.lastElementChild;
     const row = document.createElement("div");
     row.className = "row" + (me ? " me" : "");
@@ -1130,7 +1184,8 @@
     log.appendChild(row);
     if (chatPrefs.merge && prev && prev.dataset.nick === nick && prev.dataset.t === t &&
         !prev.classList.contains("sys") && !prev.classList.contains("ai")) row.classList.add("cont");
-    log.scrollTop = log.scrollHeight;
+    // Never yank somebody out of the backscroll they are reading.
+    if (stick) log.scrollTop = log.scrollHeight; else showJump();
     return row;
   }
   const escapeHtml = s => String(s).replace(/[&<>]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[c]));
@@ -1175,11 +1230,10 @@
     }));
   }
   function renderSystems(){
-    const max = Math.max(1, ...stars.map(s => s.activity));
     $("#sysList").replaceChildren(...stars.map(s => {
       const b = document.createElement("button");
       b.className = "sys" + (s.ch === current ? " active" : "");
-      const pct = Math.round((s.activity / max) * 100);
+      const pct = Math.round(chanNorm(s.activity) * 100);
       b.innerHTML =
         `<span class="star" style="background:radial-gradient(circle at 40% 35%,#fff,hsl(${s.hue} 90% 68%) 45%,hsl(${s.hue} 80% 34%));box-shadow:0 0 ${6+pct*0.10}px hsla(${s.hue} 90% 65% / .75)"></span>` +
         `<span><span class="nm">${s.ch.key.slice(1)}</span>` +
@@ -1201,7 +1255,12 @@
       b.innerHTML = `<span class="pd" style="background:hsl(${p.hue} 80% 60%);box-shadow:0 0 8px hsla(${p.hue} 85% 60% / .7)"></span>` +
                     `<span class="pn">${escapeHtml(p.nick)}</span>` +
                     `<span class="pv">${Math.round(p.act)}${p.you ? " · you" : ""}</span>`;
-      b.onclick = () => { flashNick(p.nick); p.speak = 1; p.ripple = 1; s.speak = 1; focusStar(s, false); };
+      b.onclick = () => {
+        if (s.ch !== current) select(s.ch);
+        selectedKey = "p:" + s.ch.key + ":" + p.nick;
+        if (focus !== s) focusStar(s, false);
+        flashNick(p.nick);
+      };
       return b;
     }));
   }
@@ -1211,6 +1270,7 @@
     log.replaceChildren();
     for (const [t, nick, text] of (HISTORY[current.key] ?? [])) addRow(t, nick, text, false);
     log.scrollTop = log.scrollHeight;
+    hideJump();
   }
   function select(ch){
     if (!ch) return;
@@ -1338,7 +1398,7 @@
   function aiStatus(){
     const el = $("#aiStatus");
     if (!hasKey()){ el.textContent = "local · demo"; el.style.color = "var(--dim)"; }
-    else { el.textContent = cfg.provider + " · " + cfg.model.split("/").pop(); el.style.color = "var(--accent-soft)"; }
+    else { el.textContent = cfg.provider + " · " + cfg.model.split("/").pop() + " (not wired yet)"; el.style.color = "var(--accent-soft)"; }
     $("#aiMeta").textContent = hasKey() ? `last 50 messages · ${cfg.model}` : "last 50 messages · built-in demo summariser";
     $("#aiNoKey").style.display = hasKey() ? "none" : "flex";
   }
@@ -1369,7 +1429,7 @@
       return;
     }
     const tag = (e.target && e.target.tagName) || "";
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;   // never hijack typing
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     switch (e.key.toLowerCase()){
       case "g": openGfx(); break;
@@ -1410,8 +1470,10 @@
     const out = $("#testOut");
     if (!hasKey()){ out.className = "testout"; out.textContent = "no key entered — nothing to test"; return; }
     out.className = "testout"; out.textContent = `testing ${cfg.provider} · ${cfg.model} …`;
-    setTimeout(() => { out.className = "testout ok";
-      out.textContent = `ok — ${cfg.model} answered in 412 ms (prototype: no request was actually sent)`; }, 700);
+    setTimeout(() => {
+      out.className = "testout warn";
+      out.textContent = "demo only — nothing was sent. A real build would call " + cfg.provider + " at " + cfg.model + " here.";
+    }, 500);
   };
   $("#saveBtn").onclick = () => {
     cfg.enabled = true;
@@ -1430,6 +1492,8 @@
   };
   $("#aiAskBtn").onclick = askRun;
   $("#aiAsk").addEventListener("keydown", e => { if (e.key === "Enter") askRun(); });
+  $("#jump").onclick = () => { const l = $("#log"); l.scrollTop = l.scrollHeight; hideJump(); };
+  $("#log").addEventListener("scroll", () => { if (nearBottom()) hideJump(); });
 
   /* ============================== composing ============================== */
   $("#composer").onsubmit = e => {
@@ -1468,14 +1532,15 @@
   const sky = $("#sky"), tip = $("#tip");
   let dragging = false, lastX = 0, lastY = 0, moved = 0;
   function pick(mx,my){
-    let best = null, bestD = 1e9;
+    const inside = [];
     for (const it of hit){
       const R = it.kind === "star" ? Math.max(9, it.s.size * it.k * Math.min(W,H) * 0.034 * cam.zoom + 6)
                                     : Math.max(8, it.pl.size * it.k * Math.min(W,H) * 0.034 * cam.zoom + 7);
-      const d = Math.hypot(it.x-mx, it.y-my);
-      if (d <= R && d < bestD){ best = it; bestD = d; }
+      if (Math.hypot(it.x-mx, it.y-my) <= R) inside.push(it);
     }
-    return best;
+    if (!inside.length) return null;
+    inside.sort((a,b) => b.z - a.z);     // when bodies overlap, the one in front wins
+    return inside[0];
   }
   sky.addEventListener("pointermove", e => {
     const r = sky.getBoundingClientRect();
@@ -1488,22 +1553,26 @@
       moved += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
       return;
     }
-    hover = pick(mx,my);
-    if (hover){
+    const h = pick(mx,my);
+    hoverKey = h ? bodyKey(h) : "";
+    if (h){
       let html;
-      if (hover.kind === "star"){
-        html = `<b>${hover.s.ch.key}</b> <span class="sm">· a star · ${hover.s.planets.length} planets · activity ${Math.round(hover.s.activity)}</span>` +
-               `<br><span class="sm">${escapeHtml(hover.s.ch.topic)}</span>`;
+      if (h.kind === "star"){
+        html = `<b>${h.s.ch.key}</b> <span class="sm">· a star · ${h.s.planets.length} planets · activity ${Math.round(h.s.activity)}</span>` +
+               `<br><span class="sm">${escapeHtml(h.s.ch.topic)}</span>`;
       } else {
-        html = `<b>${escapeHtml(hover.pl.nick)}</b> <span class="sm">· a planet of ${hover.s.ch.key} · activity ${Math.round(hover.pl.act)}</span>`;
+        html = `<b>${escapeHtml(h.pl.nick)}</b> <span class="sm">· a planet of ${h.s.ch.key} · activity ${Math.round(h.pl.act)}</span>`;
       }
       tip.innerHTML = html;
       tip.style.display = "block";
       tip.style.left = Math.min(W - tip.offsetWidth - 8, mx + 14) + "px";
       tip.style.top  = Math.min(H - tip.offsetHeight - 8, my + 14) + "px";
-    } else tip.style.display = "none";
+    } else {
+      tip.style.display = "none";
+      hoverKey = "";
+    }
   });
-  sky.addEventListener("pointerleave", () => { tip.style.display = "none"; hover = null; });
+  sky.addEventListener("pointerleave", () => { tip.style.display = "none"; hoverKey = ""; });
   sky.addEventListener("pointerdown", e => {
     dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
     sky.classList.add("dragging"); try { sky.setPointerCapture(e.pointerId); } catch(_){}
@@ -1518,8 +1587,10 @@
       if (it.s.ch === current) focusStar(it.s, true);
       else { select(it.s.ch); focusStar(it.s, true); }
     } else {
+      // clicking a person selects them: resolve their channel, then mark them. No fake speech.
+      if (it.s.ch !== current) select(it.s.ch);
+      selectedKey = bodyKey(it);
       flashNick(it.pl.nick);
-      it.pl.speak = 1; it.pl.ripple = 1; it.s.speak = 1;
     }
   });
   sky.addEventListener("wheel", e => {
@@ -1537,6 +1608,7 @@
   }
 
   /* ============================== boot ============================== */
+  const bstamp = $("#build"); if (bstamp) bstamp.textContent = BUILD;
   addEventListener("resize", resize);
   applyTheme(); applyChatPrefs(); makePopulation();
   renderGalaxies(); buildGalaxy(); renderSystems(); renderGalaxies();
