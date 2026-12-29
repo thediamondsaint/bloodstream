@@ -46,13 +46,14 @@ Rust becomes the fallback for a single component at worst, not the default.
 
 | Path | What it is |
 |---|---|
-| [`Bloodstream 3D IRC Client.html`](Bloodstream%203D%20IRC%20Client.html) | The interactive prototype. Self-contained, no dependencies — open it in a browser. |
+| [`index.html`](index.html) | The interactive prototype. Self-contained, no dependencies — open it in a browser, or serve it as-is. |
 | [`assets/`](assets/) | Four concept renders + the screenshot of the real Blood window above. |
 | [`blood-probe/`](blood-probe/) | The Blood project that proves the native UI path on Windows. |
 
 ### The prototype
 
-Open the HTML file directly. It is a working mock, not a picture:
+**Live: <https://thediamondsaint.github.io/bloodstream/>** — or open `index.html` locally.
+It is a working mock, not a picture:
 
 - channel rail with unread badges, a transcript with preloaded history, a composer that
   accepts a message and gets an in-world reply
