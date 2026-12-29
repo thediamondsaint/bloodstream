@@ -904,7 +904,7 @@
         <label for="imgurClientId">Imgur Client ID <span class="field-hint">public app ID, not an account password</span></label>
         <input id="imgurClientId" type="password" autocomplete="off" spellcheck="false" placeholder="Needed only for Imgur uploads">
       </div>
-      <div class="note"><span class="i">ⓘ</span><span>Direct browser BYOK sends your selected transcript to that provider. Keys are memory-only unless encrypted with your passphrase. Encryption is at rest, not protection against malicious page scripts while unlocked; use a trusted build, HTTPS, and a unique passphrase. Never paste an admin key. No provider call runs until you choose an action.</span></div>
+      <div class="note"><span class="i">ⓘ</span><span>Direct browser BYOK sends your selected transcript to that provider, and the key is available to this page's scripts while unlocked. OpenAI advises that API keys should not be exposed to client-side code; use only a restricted, low-spend key in a trusted HTTPS build. Keys are memory-only unless encrypted with your passphrase. Encryption is at rest, not protection against malicious page scripts while unlocked. Never paste an admin key. Production public AI needs a server-side proxy with per-user limits; this demo has none. No provider call runs unless you choose an action.</span></div>
     </div>
     <div class="mfoot"><button class="ghost" id="cancelBtn">Cancel</button><button class="primary" id="saveBtn">Save settings</button></div>
   </div>
@@ -920,7 +920,7 @@ import { encryptVault, decryptVault, requestChat, readProviderUsage, checkProvid
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
   // Bump this on every ship. tools/ship.ps1 pushes, waits for Pages, then greps the live
   // page for this exact string, so a deploy is never assumed — it is verified.
-  const BUILD = "2026.12.28.10";
+  const BUILD = "2026.12.28.11";
 
   /* ============================== themes ============================== */
   const THEMES = {

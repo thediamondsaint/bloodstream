@@ -1,7 +1,7 @@
 # HANDOFF — Bloodstream
 
 Everything a fresh session needs to pick this up without re-reading the whole history.
-Last updated for build **2026.12.28.10**.
+Last updated for build **2026.12.28.11**.
 
 ---
 
@@ -23,7 +23,7 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 
 ## Current state
 
-- Build **2026.12.28.10**. The header shows the build stamp; that is deliberate.
+- Build **2026.12.28.11**. The header shows the build stamp; that is deliberate.
 - Controls use a thin plate-glass language: translucent graphite, crisp neutral hairlines, restrained bevel, one crimson primary, tactile press feedback, and high-contrast focus. Blur is used on floating surfaces, not blanket-applied to all content.
 - The app runs on a simulation — **there is no IRC transport yet**, and the UI says so out loud
   (`demo · no IRC connection`). Do not quietly remove that label; wire the transport first.
@@ -36,7 +36,7 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 - Clicking a planet opens a glass detail card beside it with its person, channel topic, and top three
   users by current demo activity. The card tracks the selected planet and clamps to the stage; People
   list selection opens the same card and moves a mobile user to Map. With AI enabled and provider credentials configured, a user can explicitly request a summary of the current local/demo transcript; otherwise it shows the labeled sample recap. It cannot summarize live IRC yet.
-- AI supports direct browser BYOK for OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints. Chat and summary calls are explicit and operate on up to 50 local/demo lines; transcript is declared untrusted to the model. Model/connection checks and usage reads are user-triggered, and image generation/Imgur upload can prepare a link in the composer. Keys are session-only unless saved in an opt-in AES-GCM/PBKDF2 vault with a 12+ character passphrase. OpenRouter's remaining amount is a per-key spending cap, not an account balance; provider availability varies. No live paid-provider request was verified without a user credential. Imgur upload needs the user's registered public Client ID. There is no IRC send path.
+- AI supports direct browser BYOK for OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints. Chat and summary calls are explicit and operate on up to 50 local/demo lines; transcript is declared untrusted to the model. Model/connection checks and usage reads are user-triggered, and image generation/Imgur upload can prepare a link in the composer. Keys are session-only unless saved in an opt-in AES-GCM/PBKDF2 vault with a 12+ character passphrase. The key remains available to page scripts while unlocked; use only restricted, low-spend keys for this trusted prototype. A public AI service requires a server-side proxy and per-user limits, not implemented here. OpenRouter's remaining amount is a per-key spending cap, not an account balance; provider availability varies. No live paid-provider request was verified without a user credential. Imgur upload needs the user's registered public Client ID. There is no IRC send path.
 - Catch up opens a labeled sample recap; Share creates a network/channel deep link back to the
   demo. Attention mode filters demo chatter only — none of these imply live server features.
 - Previously working and verified: galaxy rendering, 58-channel catalogue, 4–50 star selection,

@@ -4,6 +4,13 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.28.11 — public AI key safety warning
+
+- **Made the BYOK risk explicit in the settings dialog:** a browser key is available to page scripts while unlocked; OpenAI advises against exposing API keys to client-side code. The UI now recommends only a restricted, low-spend key for this trusted HTTPS prototype.
+- **Set the production gate clearly:** a public AI service needs a server-side proxy with per-user limits; this prototype has none. Do not treat encrypted local storage as protection against malicious scripts in an unlocked session.
+- Updated README, design notes, and handoff so the security boundary is consistent across the live app and project docs.
+- **Verified:** the targeted AI UI test and the full test suite, then the ship script's remote-SHA and live Pages checks.
+
 ## 2026.12.28.10 — provider-backed AI and image studio
 
 - **Real optional provider adapters:** OpenRouter, OpenAI, Anthropic, Gemini, local `llama.cpp`, and custom OpenAI-compatible endpoints; model selection is editable and discovery is supported when the provider exposes it.
