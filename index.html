@@ -598,12 +598,13 @@
       g.addColorStop(0,"#fff"); g.addColorStop(.35,col); g.addColorStop(1,`hsl(${o.hue} 70% 28%)`);
       ctx.fillStyle = g; ctx.fill();
       ctx.restore();
-      ctx.fillStyle = o.you ? "rgba(255,255,255,.94)" : "rgba(236,232,238,.8)";
-      ctx.font = `600 ${Math.max(9.5, 10.5*p.k)}px ui-monospace,monospace`;
-      ctx.textAlign = "center";
-      ctx.fillText(o.nick, p.x, p.y + s + 13*p.k);
+      if(W >= 430){                                  // labels only when the stage is wide enough to hold them
+        ctx.fillStyle = o.you ? "rgba(255,255,255,.94)" : "rgba(236,232,238,.82)";
+        ctx.font = `600 ${Math.max(9.5, 10.5*p.k)}px ui-monospace,monospace`;
+        ctx.textAlign = "center";
+        ctx.fillText(o.nick, p.x, p.y + s + 13*p.k);
+      }
     }
-    requestAnimationFrame(draw);
   }
 
   /* ---------------------------------------------------------------- render */
