@@ -86,12 +86,18 @@ if ($NoPush) {
 
 # --- 4. push ----------------------------------------------------------------
 $env:PATH = "$env:APPDATA\npm;$env:LOCALAPPDATA\hermes\tools\bin;$env:PATH"
+# Native commands write progress to stderr, and PowerShell 5.1 turns that into a terminating
+# error when ErrorActionPreference is Stop. Relax it around the calls.
+$prevEAP = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 if (Get-Command gh -ErrorAction SilentlyContinue) {
-    git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin main 2>&1 | Out-Null
+    $null = git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' push origin main 2>&1
 } else {
-    git push origin main 2>&1 | Out-Null
+    $null = git push origin main 2>&1
 }
-Step ($LASTEXITCODE -eq 0) "pushed main"
+$pushCode = $LASTEXITCODE
+$ErrorActionPreference = $prevEAP
+Step ($pushCode -eq 0) "pushed main"
 
 $local  = (git rev-parse HEAD).Trim()
 $remote = (git ls-remote origin refs/heads/main).Split("`t")[0].Trim()
