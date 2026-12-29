@@ -104,8 +104,8 @@ Saint wants **every change pushed and documented**, not left in local commits.
 ## Open work, in priority order
 
 1. **Finish Windows distribution:** the NSIS artifact is built and the per-user install/run passed.
-   Installer signing and public artifact publication remain; keep the release labeled as an
-   unsigned preview while reconnect/provider acceptance is incomplete.
+   The unsigned preview is published at https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1;
+   installer signing remains. Keep it labeled as a preview while reconnect/provider acceptance is incomplete.
 2. **Exercise reconnect end-to-end:** force an owned test session to disconnect, verify opt-in
    capped retry and room rejoin, verify opt-out/manual disconnect, and keep server passwords out
    of persistence.

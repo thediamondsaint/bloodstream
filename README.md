@@ -3,9 +3,9 @@
 Bloodstream is a spatial IRC client with a Windows-native Tauri shell, a Rust/Tokio IRC transport
 over verified TLS, and optional, user-triggered AI tools. Live TwistedNet joins and a server-echoed
 test message in `#dev` have been verified. The NSIS installer has been built, installed per-user,
-and launched; it is currently unsigned and not yet published. Real network-drop reconnect and live
-provider inference remain unverified. The public GitHub Pages build remains an honest browser demo
-because browsers cannot open raw IRC TCP sockets.
+and launched; an explicitly labeled [unsigned preview is available](https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1).
+Real network-drop reconnect and live provider inference remain unverified. The public GitHub Pages
+build remains an honest browser demo because browsers cannot open raw IRC TCP sockets.
 
 The repo also retains the earlier interactive prototype and Blood-language feasibility probe as
 design history. The current native client is **not** implemented in Blood.
@@ -178,7 +178,7 @@ the 3D view is for *presence*, the transcript is for *content*.
 | Client commands | JavaScript UI → typed Tauri commands | `/join`, `/part`, and `/msg`; ordinary composer sends only to the selected joined room or direct-message target. |
 | AI | `assets/ai-services.mjs` provider adapters | User-triggered provider calls only; deterministic contract tests pass, but live authentication/inference has not been exercised here. |
 | Reconnect | UI-controlled, in-memory session | Opt-in capped backoff and rejoin; reconnect is blocked if a server password would have to be saved. A real network-drop recovery test is still pending. |
-| Distribution | Tauri NSIS target | Built and installed/launched per-user; installer is unsigned and not yet published. |
+| Distribution | Tauri NSIS target | Built and installed/launched per-user; the installer is unsigned and published as a preview. |
 
 This is a tested IRC client foundation, not full IRCv3 compatibility. SASL, CAP negotiation,
 server discovery, and network-drop acceptance are not claimed.
@@ -209,8 +209,8 @@ Three routes, cheapest first:
 
 1. **Windows desktop — current live-client route.** Tauri hosts the interface and the native
    Rust transport opens verified IRC TLS directly. Live joins and a `#dev` message echo are
-   verified; the NSIS installer is built and installed/run per-user. Signing, publication, real
-   network-drop reconnect, and live provider acceptance remain release work.
+   verified; the NSIS installer is built and installed/run per-user. An unsigned preview is
+   published; signing, real network-drop reconnect, and live provider acceptance remain release work.
 2. **Web preview — still static.** GitHub Pages remains the demo. Browsers cannot open raw IRC
    TCP, so a future web IRC client needs a separately secured WebSocket↔IRC bridge.
 3. **A package manager entry.** `winget install` / a Homebrew tap / an AUR package. Best

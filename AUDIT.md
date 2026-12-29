@@ -26,10 +26,11 @@ IRC transport added later. Their original triage remains at the end as historica
 - The IRC implementation currently supports registration, PING/PONG, messages/notices, JOIN/PART,
   TOPIC, NAMES, common numeric errors, `/join`, `/part`, `/msg`, and opt-in reconnect. It does not
   claim full IRCv3/CAP/SASL or tested recovery from an actual network drop.
-- The NSIS installer was built, installed per-user, and launched at build `2026.12.29.1`; it is
-  unsigned and not yet published. End-to-end reconnect, live AI provider authentication, broader
-  network compatibility, and accessibility review remain open. This status is implementation
-  evidence, not a new independent third-party audit.
+- The NSIS installer was built, installed per-user, and launched at build `2026.12.29.1`; the
+  unsigned preview is published at https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1.
+  End-to-end reconnect, live AI provider authentication, broader network compatibility, installer
+  signing, and accessibility review remain open. This status is implementation evidence, not a new
+  independent third-party audit.
 
 ---
 

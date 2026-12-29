@@ -12,7 +12,7 @@ which is what keeps the documentation from drifting behind the code.
 - **Added opt-in reconnect:** capped exponential backoff and rejoin of known rooms; automatic retry is blocked when a server password would be needed, and AI never sends chat automatically.
 - **Fixed live room selection and registration errors:** private notices cannot steal selection before a server-confirmed JOIN; server rejection details identify the requested channel and release a failed registration screen.
 - **Verified:** live TLS registration and server-confirmed joins to TwistedNet `#twisted` and `#dev`; one clearly labeled `#dev` test PRIVMSG appeared as the app's own server echo. `node --test tests/*.test.mjs` (48 passed); `cargo fmt --check`, 11 Rust tests, and Clippy with warnings denied. The NSIS installer was built, installed per-user, and launched with build stamp `2026.12.29.1`; its SHA-256 is recorded alongside the artifact. Provider tests use fixtures; no live paid AI inference was attempted.
-- **Still pending:** real network-drop automatic reconnect, live provider authentication/inference, broader network compatibility, installer signing, and public artifact publication. The IRC implementation is a useful core subset, not complete IRCv3/SASL support.
+- **Still pending:** real network-drop automatic reconnect, live provider authentication/inference, broader network compatibility, and installer signing. An explicitly labeled unsigned preview is published at [preview-2026.12.29.1](https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1). The IRC implementation is a useful core subset, not complete IRCv3/SASL support.
 
 ## 2026.12.28.11 — public AI key safety warning
 
