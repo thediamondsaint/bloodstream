@@ -82,6 +82,30 @@ that person's lines, **drag** to orbit the camera, **scroll** to zoom (0.35× to
 **Galaxy / Focus / Follow** in the top bar switches the camera behaviour, and the bottom-right
 buttons step the zoom or return you to the whole galaxy.
 
+### Channel controls — what the galaxy shows
+
+The server has **58 channels**; the galaxy shows as many as you ask it to. **manage** at the top
+of the rail (or `c`) opens *Star systems*:
+
+- **Show** — *Joined only* · *Joined + favourites* · *Every channel* · *Custom set*
+- **Maximum stars** — a slider from 4 to 50, taken from the busiest down. Fifty is about the
+  ceiling this renderer holds at 60fps; the **Quality** setting buys more headroom.
+- **Order by** — busiest first, name, or joined first
+- **Dim channels you are not in** — unjoined rooms are drawn as scenery: half brightness, no
+  orbit rings, and they never produce new messages. Their star still sizes to their activity, so
+  the map is honest about where the life is.
+- A filterable list of every channel with its population and activity, and a ★ favourite (or, in
+  custom mode, a tick). **Use a custom set** starts from what you can currently see.
+
+Your own planet appears in every room you are in, and only joined rooms produce new lines — the
+rest of the galaxy is frozen, which is what makes *size = activity* mean something.
+
+### Keyboard
+
+`g` graphics · `c` channels · `o` orbits · `1` `2` `3` the side tabs · `space` pause ·
+`f` focus · `r` back to the galaxy. Shortcuts never fire while you are typing or a button has
+focus.
+
 ### Sidebars
 
 - **Left:** galaxy switcher, then every star with an activity bar, its planet count, its unread

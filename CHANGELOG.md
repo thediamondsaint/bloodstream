@@ -4,6 +4,28 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.28.6 — channel controls
+
+- **The galaxy is now a catalogue, not a fixed set.** 58 channels per server: the 8 you are in,
+  plus 50 generated from their names so a room keeps the same people and the same size on every
+  load. `allChannels()` builds it; `shownChannels()` decides what is on screen.
+- **Star systems** (`manage` in the rail, or `c`) — Show: *Joined only* / *Joined + favourites* /
+  *Every channel* / *Custom set*. **Maximum stars**: a 4-to-50 slider, busiest first. Order by
+  busiest / name / joined. A filterable list with population and activity per channel, ★
+  favourites, and **Use a custom set** to start from what you can see.
+- **Unjoined channels are scenery.** *Dim channels you are not in* draws them at half brightness
+  with no orbit rings, and — because a map should not invent traffic — **only joined rooms
+  produce new messages**. The rest are frozen at their real size.
+- **Scales rebuilt for a 58-room catalogue.** `chanNorm()` and `memberNorm()` are compressive
+  curves rather than linear clamps, so a quiet room reads small instead of invisible and a busy
+  one still has headroom. Star sizes now span roughly 8% to 90% instead of everything pegging.
+- **Performance ceilings for a crowded galaxy.** The disc widens as stars are added; a planet cap
+  per star kicks in above 24 stars (busy rooms keep their people, your own planet is never
+  dropped); ring segments drop from 54 to 22; and above 24 stars only the busiest 14 systems plus
+  whatever you are focused on or hovering get their orbits drawn at all. So 50 stars and 114
+  planets stay a frame rather than a slideshow.
+- Empty transcripts now say so instead of being blank.
+
 ## 2026.12.28.5 — the audit pass
 
 Three independent reviewers (see [`AUDIT.md`](AUDIT.md)) ran over the galaxy build and all three

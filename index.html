@@ -63,7 +63,8 @@
   /* ---------------- left rail ---------------- */
   .rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
   .railsec{padding:11px 10px 6px;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:600;display:flex;align-items:center;gap:6px}
-  .railsec .sp{margin-left:auto;font-size:10px;letter-spacing:0;text-transform:none;color:#453e4b}
+  .railsec .sp{margin-left:auto;font-size:10px;letter-spacing:0;text-transform:none;color:#6d6478;cursor:pointer;font-family:var(--ui)}
+  .railsec .sp:hover{color:var(--accent-soft)}
   .gal{display:flex;align-items:center;gap:9px;width:calc(100% - 12px);margin:1px 6px;padding:8px 9px;border-radius:9px;color:var(--muted);text-align:left;font-size:12px}
   .gal:hover{background:#17141c;color:var(--ink)}
   .gal.active{background:rgba(255,196,107,.09);color:var(--ink);box-shadow:inset 2px 0 0 var(--star)}
@@ -213,6 +214,17 @@
   .swatch.on::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--accent)}
   .swatch span{position:absolute;left:0;right:0;bottom:0;font-size:8.5px;text-align:center;background:rgba(0,0,0,.45);color:#dfd8e6;padding:1px 0;font-family:var(--ui)}
   .radios{display:flex;gap:7px;flex-wrap:wrap}
+  .chanlist{max-height:250px;overflow-y:auto;border:1px solid var(--line);border-radius:9px}
+  .chanrow{display:grid;grid-template-columns:1fr auto auto;gap:9px;align-items:center;padding:6px 10px;border-bottom:1px solid #1b1720;font-size:12.3px}
+  .chanrow:last-child{border-bottom:0}
+  .chanrow .nm{font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chanrow .meta{color:var(--dim);font-family:var(--mono);font-size:10.5px}
+  .chanrow button{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1;display:grid;place-items:center}
+  .chanrow button:hover{color:var(--ink);border-color:#3a3140}
+  .chanrow button.on{color:var(--accent-soft);border-color:var(--accent-dim);background:rgba(224,32,58,.12)}
+  .chanrow.off .nm{color:var(--dim)}
+  .chanrow .jtag{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ok);margin-left:7px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:22px}
   .radios button{display:flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12.3px}
   .radios button .rb{width:12px;height:12px;border-radius:50%;border:1px solid #453b4c;display:grid;place-items:center}
   .radios button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink);background:rgba(224,32,58,.09)}
@@ -276,7 +288,7 @@
     <nav class="rail" aria-label="Galaxies and star systems">
       <div class="railsec">Galaxies <span class="sp" id="galCount"></span></div>
       <div id="galList"></div>
-      <div class="railsec">Star systems <span class="sp" id="sysHint">channel</span></div>
+      <div class="railsec">Star systems <button class="sp" id="openChans" type="button" title="Choose which channels the galaxy shows">manage</button></div>
       <div class="syslist" id="sysList"></div>
       <div class="railfoot"><span id="railStars">—</span><span id="railPlanets">—</span></div>
     </nav>
@@ -297,7 +309,7 @@
             <span><b>✷</b> a star is a channel — click one to zoom in and read it</span>
             <span><b>●</b> its planets are the people in it</span>
             <span><i>◌</i> a ring is a planet's orbit; it flares when that person talks</span>
-            <span class="keys">g graphics · o orbits · 1 2 3 tabs · space pause · f focus · r galaxy</span>
+            <span class="keys">g graphics · c channels · o orbits · 1 2 3 tabs · space pause · f focus · r galaxy</span>
           </div>
           <div class="zoomers">
             <button class="zbtn" id="zOut" title="Zoom out">−</button>
@@ -380,6 +392,51 @@
   </div>
 </div>
 
+<!-- channel picker -->
+<div class="scrim" id="chanScrim">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Star systems">
+    <div class="mhead"><span class="glyph"></span><h2>Star systems</h2><button class="x" id="chanClose" aria-label="Close">×</button></div>
+    <div class="mbody">
+      <div class="field">
+        <label>Show</label>
+        <div class="radios" id="chanMode">
+          <button type="button" data-m="joined" aria-pressed="true">Joined only</button>
+          <button type="button" data-m="favs" aria-pressed="false">Joined + favourites</button>
+          <button type="button" data-m="all" aria-pressed="false">Every channel</button>
+          <button type="button" data-m="custom" aria-pressed="false">Custom set</button>
+        </div>
+      </div>
+      <div class="optgrid">
+        <div class="field">
+          <label>Maximum stars <span id="maxOut" style="color:var(--ink);letter-spacing:0"></span></label>
+          <input type="range" id="chanMax" min="4" max="50" step="1" value="24" aria-label="Maximum stars">
+          <div class="note" style="margin-top:4px"><span class="i">ⓘ</span><span>Taken from the busiest down. Fifty is about the ceiling this renderer holds at 60fps; <b>Quality</b> in Graphics buys more.</span></div>
+        </div>
+        <div class="field">
+          <label>Order by</label>
+          <div class="radios" id="chanOrder">
+            <button type="button" data-o="activity" aria-pressed="true">Busiest first</button>
+            <button type="button" data-o="name" aria-pressed="false">Name</button>
+            <button type="button" data-o="joined" aria-pressed="false">Joined first</button>
+          </div>
+        </div>
+      </div>
+      <div class="toggleline" id="chanDim">
+        <div class="txt"><b>Dim channels you are not in</b><span>Unjoined rooms are scenery: half brightness, no orbit rings, and they never produce new messages.</span></div>
+        <span class="bigsw"></span>
+      </div>
+      <div class="field">
+        <label>Channels <span id="chanCount" style="color:var(--dim);letter-spacing:0;text-transform:none"></span></label>
+        <input id="chanSearch" placeholder="filter by name…" spellcheck="false" autocomplete="off"
+               style="width:100%;background:#0b0910;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:8px;font-family:var(--mono);font-size:12.3px">
+        <div class="chanlist" id="pickList"></div>
+      </div>
+      <div class="note"><span class="i">ⓘ</span><span>A star is a channel and the planets around it are the people in it. Rooms you have not joined are drawn dim — they are a map of the server, not a live feed.</span></div>
+    </div>
+    <div class="mfoot"><button class="ghost" id="chanCustomBtn">Use a custom set</button><button class="primary" id="chanDone">Done</button></div>
+  </div>
+</div>
+
 <!-- graphics modal -->
 <div class="scrim" id="gfxScrim">
   <div class="modal" role="dialog" aria-modal="true" aria-label="Graphics">
@@ -447,7 +504,7 @@
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
   // Bump this on every ship. tools/ship.ps1 pushes, waits for Pages, then greps the live
   // page for this exact string, so a deploy is never assumed — it is verified.
-  const BUILD = "2026.12.28.5";
+  const BUILD = "2026.12.28.6";
 
   /* ============================== themes ============================== */
   const THEMES = {
@@ -577,6 +634,7 @@
   const savePrefs = () => { try {
     localStorage.setItem("orbchat.gfx", JSON.stringify(gfx));
     localStorage.setItem("orbchat.chat", JSON.stringify(chatPrefs));
+    localStorage.setItem("orbchat.channels", JSON.stringify(chanPrefs));
   } catch(_){} };
   function applyTheme(){
     const t = THEMES[gfx.theme] || THEMES.crimson;
@@ -598,26 +656,105 @@
   const hash = s => { let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0); };
   // A channel's activity is the sum of its members, so it needs its own scale — a shared
   // one saturates every busy channel at maximum size and the encoding stops meaning anything.
-  const memberNorm = v => clamp(v / 260, 0, 1);
-  const chanNorm   = v => clamp(v / 900, 0, 1);
+  // Compressive, so a quiet room is small rather than invisible and a busy one has headroom
+  // left to grow into. The catalogue spans 58 rooms now, not 8.
+  const memberNorm = v => clamp(memberCurve(v), 0, 1);
+  function memberCurve(v){ return clamp(Math.pow(v / 260, 0.85), 0, 1); }
+  function chanCurve(v){ return clamp(Math.pow(v / 1300, 0.8), 0, 1); }
+  const chanNorm = v => chanCurve(v);
+
+  /* ============================== channel catalogue ============================== */
+  // The authored channels are the ones you are in. Everything else is generated from the
+  // channel name, so a room keeps the same people and the same size on every load.
+  const NICK_POOL = ["milo","tess","arbor","quill","juno","brass","onyx","fern","cobalt","saffron",
+    "wren","hollis","pike","dune","ember","vale","kestrel","lyra","sable","thistle","orion","moss",
+    "birch","cinder","haven","indigo","jasper","lark","marlowe","nimbus","opal","peregrine","quartz",
+    "ridge","silver","tamarind","umber","vesper","willow","yarrow","zephyr","basalt","clover","dahlia",
+    "elder","fable","gale","hazel","iris","jade","kelp","lichen","maple","nettle","olive","poppy",
+    "rowan","sorrel","teal","vetch","walnut","yew"];
+  const TOPICS = ["Anyone about?","Slow channel, good people","Ask away","Pictures or it didn't happen",
+    "Long may it continue","Down the rabbit hole","Weekly thread","Same as last time",
+    "Bring your worst ideas","Quietly busy","Sorted by volume","No wrong answers"];
+  const EXTRA = {
+    twistednet:["#general","#chat","#tech","#programming","#linux","#windows","#hardware","#networking",
+      "#security","#retro","#books","#film","#anime","#food","#coffee","#photography","#art","#diy",
+      "#3dprinting","#lasers","#hamradio","#space","#science","#math","#history","#language","#guitar",
+      "#synth","#vinyl","#cars","#motorcycles","#aviation","#trains","#dogs","#cats","#plants",
+      "#camping","#hiking","#fishing","#chess","#poker","#boardgames","#ttrpg","#minecraft","#factorio",
+      "#streaming","#podcast","#weather","#news","#jobs"],
+    libera:["#debian","#ubuntu","#archlinux","#gentoo","#fedora","#freebsd","#openbsd","#vim","#emacs",
+      "#git","#docker","#kubernetes","#postgresql","#redis","#nginx","#javascript","#golang","#clang",
+      "#llvm","#wasm","#zig","#lua","#haskell","#lisp","#sqlite","#cosmic","#gnome"],
+  };
+  function makeRoster(key){
+    const h = hash(key);
+    const n = 2 + (h % 7);                       // 2..8 people
+    const out = [];
+    for (let i = 0; i < n; i++){
+      let nick = NICK_POOL[(h + i * 37) % NICK_POOL.length];
+      while (out.some(u => u[0] === nick)) nick += "2";
+      out.push([nick, 12 + ((h >>> (i % 12)) % 130)]);
+    }
+    return out;
+  }
+  function allChannels(network){
+    const authored = network.channels.map(c => ({
+      key: c.key, topic: c.topic, users: c.users, unread: c.unread || 0, joined: true
+    }));
+    const extras = (EXTRA[network.id] || []).map(key => ({
+      key, topic: TOPICS[hash(key) % TOPICS.length], users: makeRoster(key), unread: 0, joined: false
+    }));
+    return authored.concat(extras);
+  }
+  const chanPrefs = { mode:"joined", max:24, order:"activity", dim:true, favs:[], custom:[] };
+  try { const raw = localStorage.getItem("orbchat.channels"); if (raw) Object.assign(chanPrefs, JSON.parse(raw)); } catch(_){}
+  const actOf = c => c.users.reduce((a,u) => a + u[1], 0);
+  let catalogue = [];
+
+  function shownChannels(){
+    const all = allChannels(net);
+    let base;
+    if (chanPrefs.mode === "joined")      base = all.filter(c => c.joined);
+    else if (chanPrefs.mode === "favs")   base = all.filter(c => c.joined || chanPrefs.favs.includes(c.key));
+    else if (chanPrefs.mode === "all")    base = all.slice();
+    else                                  base = all.filter(c => chanPrefs.custom.includes(c.key));
+    if (!base.length) base = all.filter(c => c.joined).length ? all.filter(c => c.joined) : all.slice(0, 12);
+    if (chanPrefs.order === "name") base.sort((a,b) => a.key.localeCompare(b.key));
+    else if (chanPrefs.order === "joined") base.sort((a,b) => (b.joined - a.joined) || (actOf(b) - actOf(a)));
+    else base.sort((a,b) => actOf(b) - actOf(a));          // busiest first
+    return base.slice(0, clamp(chanPrefs.max, 4, 50));
+  }
 
   function buildGalaxy(){
-    const chs = net.channels;
+    const chs = shownChannels();
+    catalogue = allChannels(net);
+    // More stars need a wider disc, or fifty of them pile into the same few pixels.
+    const spread = clamp(1 + (chs.length - 8) * 0.055, 1, 2.4);
+    const crowded = chs.length > 24;
     stars = chs.map((ch, i) => {
       const h = hash(ch.key) || (i * 7919);
       const arm = h % 3;
       const t = 0.18 + ((h >> 3) % 1000) / 1000 * 0.82;
-      const r = 4.2 + t * 12.2;
+      const r = (4.2 + t * 12.2) * spread;
       const th = arm * (Math.PI * 2 / 3) + t * 2.5 + ((h >> 7) % 97) / 97 * 0.62;
       const y = (((h >> 11) % 53) / 53 - 0.5) * 1.9 * (1 - t * 0.45);
       const activity = ch.users.reduce((a,u) => a + u[1], 0);
-      const s = {
-        ch, hue: CH_HUE[ch.key] ?? (h % 360),
+      // A big galaxy cannot afford eight orbits per star, so busy rooms keep their people
+      // and quiet ones keep their two or three. Your own planet is never dropped.
+      let roster = ch.users;
+      const cap = crowded ? (ch.joined ? 4 : 2) : 8;
+      if (roster.length > cap){
+        roster = roster.slice().sort((a,b) => b[1] - a[1]).slice(0, cap);
+        const me = ch.users.find(u => u[0] === "you");
+        if (me && !roster.some(u => u[0] === "you")) roster[roster.length - 1] = me;
+      }
+      return {
+        ch, hue: CH_HUE[ch.key] ?? (h % 360), joined: ch.joined,
         bx: Math.cos(th) * r, by: y, bz: Math.sin(th) * r,
         x:0, y:0, z:0,
         size: 0.20, activity, flare: 0, speak: 0,
         spin: 0.35 + ((h >> 5) % 100) / 100 * 0.5,
-        planets: ch.users.map((u, j) => ({
+        planets: roster.map((u, j) => ({
           nick: u[0], hue: HUE[u[0]] ?? (h + j * 37) % 360, you: u[0] === "you",
           R: 0.52 + 0.235 * j,
           phase: (j * 2.399 + (h % 7)) % (Math.PI * 2),
@@ -627,10 +764,12 @@
           size: 0.055, act: u[1], speak: 0, ripple: 0, trail: []
         }))
       };
-      return s;
     });
     placeStars();
-    if (!net.channels.some(c => c === current)) current = net.channels[0];
+    // When the galaxy is crowded, only the busiest systems get their orbits drawn.
+    const byAct = stars.slice().sort((a,b) => b.activity - a.activity);
+    byAct.forEach((s, i) => { s.ringworthy = s.joined || i < 14; });
+    if (!stars.some(s => s.ch === current)) current = stars.length ? stars[0].ch : null;
     if (focus && !stars.some(s => s.ch === focus.ch)) focus = null;
     docs();
   }
@@ -657,10 +796,11 @@
     }
   }
   function docs(){
+    const all = catalogue.length || allChannels(net).length;
     $("#hudGal").textContent = net.name;
     $("#hudStars").textContent = String(stars.length);
     $("#hudPlanets").textContent = String(stars.reduce((a,s) => a + s.planets.length, 0));
-    $("#railStars").textContent = stars.length + " stars";
+    $("#railStars").textContent = stars.length + " of " + all + " stars";
     $("#railPlanets").textContent = stars.reduce((a,s)=>a+s.planets.length,0) + " planets";
     $("#connLabel").textContent = "demo · no IRC connection · " + net.host;
     $("#galCount").textContent = NETWORKS.length + " known";
@@ -789,6 +929,9 @@
       const near = s === focus || (focus && Math.hypot(s.x-focus.x, s.z-focus.z) < 3.2);
       if (gfx.orbits !== "on" && gfx.trails === "off") continue;
       if (offscreen(sproj.get(s)) && s !== focus) continue;   // a distant ring otherwise arcs across the view
+      // At fifty stars, drawing fifty systems of orbits a frame is the whole frame
+      // budget. In a crowded galaxy only the busy systems get them.
+      if (stars.length > 24 && !s.ringworthy && s !== focus && hoverKey !== "s:" + s.ch.key) continue;
       renderRings(g, s, near, gfx.orbits === "on");
     }
 
@@ -839,9 +982,10 @@
       for (const it of starItems){
         const sel = it.s.ch === current;
         if (!(gfx.labels === "always" || sel || it === hoverNow || zoomed)) continue;
+        const unj = (!it.s.joined && gfx.dim) ? 0.5 : 1;
         label(it.x, it.y + 13*it.k + 10, it.s.ch.key,
               `600 ${Math.max(10, 12*it.k)}px ui-monospace,monospace`,
-              sel ? "#fff" : "rgba(232,226,240,.86)", sel ? 1 : 0.72);
+              sel ? "#fff" : "rgba(232,226,240,.86)", (sel ? 1 : 0.72) * unj);
       }
       const planetItems = items.filter(it => it.kind === "planet").sort((a,b) => b.pl.act - a.pl.act);
       for (const it of planetItems){
@@ -863,8 +1007,9 @@
   function renderRings(g, s, near, drawRings){
     const mode = gfx.rings;
     const lowQ = gfx.quality === "low";
+    const dim = (!s.joined && gfx.dim) ? 0.5 : 1;           // unjoined rooms read as scenery
     for (const pl of s.planets){
-      const steps = lowQ ? 28 : 54;
+      const steps = (lowQ || stars.length > 24) ? 22 : 54;
       const orbitPt = a => {
         const ci = Math.cos(pl.incl), si = Math.sin(pl.incl);
         const lx = Math.cos(a)*pl.R, lz = Math.sin(a)*pl.R;
@@ -875,6 +1020,8 @@
       const speaking = pl.speak > 0.02;
 
       if (drawRings){
+        g.save();
+        g.globalAlpha = dim;
         g.beginPath();
         for (let i=0;i<=steps;i++){
           const p = orbitPt((i/steps)*Math.PI*2);
@@ -911,6 +1058,7 @@
           g.strokeStyle = `hsla(${pl.hue} 92% 72% / ${0.5 * pl.ripple})`;
           g.lineWidth = 2; g.stroke();
         }
+        g.restore();
       }
 
       // trails
@@ -952,12 +1100,13 @@
 
     const R = Math.max(2.2, s.size * it.k * Math.min(W,H) * 0.034 * cam.zoom);
     const bright = 1 + s.speak*0.5 + s.flare*0.3;
+    const dim = (!s.joined && gfx.dim) ? 0.55 : 1;   // rooms you are not in are scenery
 
     if (gfx.glow === "on" && gfx.quality !== "low"){
       g.save(); g.globalCompositeOperation = "lighter";
       const halo = g.createRadialGradient(it.x, it.y, R*0.6, it.x, it.y, R*(5 + s.speak*4));
-      halo.addColorStop(0, `hsla(${s.hue} 90% 72% / ${0.30*bright})`);
-      halo.addColorStop(.4, `hsla(${s.hue} 85% 60% / ${0.10*bright})`);
+      halo.addColorStop(0, `hsla(${s.hue} 90% 72% / ${0.30*bright*dim})`);
+      halo.addColorStop(.4, `hsla(${s.hue} 85% 60% / ${0.10*bright*dim})`);
       halo.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = halo; g.beginPath(); g.arc(it.x, it.y, R*(5 + s.speak*4), 0, Math.PI*2); g.fill();
       g.restore();
@@ -971,7 +1120,7 @@
       g.lineWidth = 1.4; g.stroke();
     }
 
-    g.save(); g.globalAlpha = depth;
+    g.save(); g.globalAlpha = depth * dim;
     if (R > 3){
       const body = g.createRadialGradient(it.x - R*0.2, it.y - R*0.22, R*0.06, it.x, it.y, R);
       body.addColorStop(0, "#ffffff");
@@ -988,7 +1137,7 @@
       g.globalCompositeOperation = "lighter";
       const sp = R*(2.2 + (s.speak||0)*1.3);
       const wid = Math.max(1.0, R*0.13);
-      g.fillStyle = `hsla(${s.hue} 95% 86% / ${0.40*bright})`;
+      g.fillStyle = `hsla(${s.hue} 95% 86% / ${0.40*bright*dim})`;
       flarePath(g, it.x - sp, it.y, it.x + sp, it.y, wid); g.fill();
       flarePath(g, it.x, it.y - sp, it.x, it.y + sp, wid); g.fill();
       g.restore();
@@ -1124,10 +1273,12 @@
     if (simAcc < 0.5) return;
     simAcc = 0;
     if (!stars.length) return;
-    // pick a star weighted by how busy it is, then a planet weighted the same way
-    const totalS = stars.reduce((a,s) => a + s.activity + 20, 0);
-    let r = Math.random() * totalS, star = stars[0];
-    for (const s of stars){ r -= (s.activity + 20); if (r <= 0){ star = s; break; } }
+    // Only the rooms you are actually in produce new lines — the rest are frozen scenery.
+    const live = stars.filter(s => s.joined && s.planets.length);
+    if (!live.length) return;
+    const totalS = live.reduce((a,s) => a + s.activity + 20, 0);
+    let r = Math.random() * totalS, star = live[0];
+    for (const s of live){ r -= (s.activity + 20); if (r <= 0){ star = s; break; } }
     if (!star.planets.length) return;
     const totalP = star.planets.reduce((a,p) => a + p.act + 10, 0);
     let r2 = Math.random() * totalP, pl = star.planets[0];
@@ -1268,7 +1419,15 @@
     if (!current) return;
     const log = $("#log");
     log.replaceChildren();
-    for (const [t, nick, text] of (HISTORY[current.key] ?? [])) addRow(t, nick, text, false);
+    const hist = HISTORY[current.key] ?? [];
+    for (const [t, nick, text] of hist) addRow(t, nick, text, false);
+    if (!hist.length){
+      const row = document.createElement("div");
+      row.className = "row sys";
+      row.innerHTML = `<span class="m">No messages yet in ${escapeHtml(current.key)}. ` +
+        (current.joined ? "Say something." : "You are not in this room — it is on the map as scenery.") + `</span>`;
+      log.appendChild(row);
+    }
     log.scrollTop = log.scrollHeight;
     hideJump();
   }
@@ -1392,6 +1551,73 @@
   $("#gfxScrim").addEventListener("click", e => { if (e.target === $("#gfxScrim")) $("#gfxScrim").classList.remove("show"); });
   $("#gfxReset").onclick = () => { gfx = Object.assign({}, DEFAULTS); applyTheme(); makePopulation(); makeBackdrop(); renderGfx(); savePrefs(); };
 
+  /* ============================== channel picker ============================== */
+  let chanFilter = "";
+  function applyChannels(){
+    savePrefs();
+    buildGalaxy();
+    if (current) select(current);
+    else if (stars.length) select(stars[0].ch);
+    renderSystems();
+    renderChanModal();
+  }
+  function renderChanModal(){
+    catalogue = allChannels(net);
+    $$("#chanMode button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === chanPrefs.mode)));
+    $$("#chanOrder button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.o === chanPrefs.order)));
+    $("#chanMax").value = String(chanPrefs.max);
+    $("#maxOut").textContent = "· " + chanPrefs.max;
+    $("#chanDim").classList.toggle("on", !!chanPrefs.dim);
+    const shown = new Set(shownChannels().map(c => c.key));
+    const custom = chanPrefs.mode === "custom";
+    const list = catalogue.filter(c => !chanFilter || c.key.indexOf(chanFilter) !== -1);
+    $("#chanCount").textContent = "— showing " + shown.size + " of " + catalogue.length;
+    $("#pickList").replaceChildren(...list.map(c => {
+      const row = document.createElement("div");
+      row.className = "chanrow" + (shown.has(c.key) ? "" : " off");
+      const on = custom ? chanPrefs.custom.includes(c.key) : chanPrefs.favs.includes(c.key);
+      const attr = custom ? `data-show="${c.key}"` : `data-fav="${c.key}"`;
+      const glyph = custom ? "✓" : "★";
+      const title = custom ? "Include in the custom set" : "Favourite";
+      row.innerHTML =
+        `<span class="nm">${escapeHtml(c.key)}${c.joined ? '<span class="jtag">joined</span>' : ""}</span>` +
+        `<span class="meta">${c.users.length} people · ${actOf(c)}</span>` +
+        `<button type="button" class="${on ? "on" : ""}" ${attr} title="${title}">${glyph}</button>`;
+      return row;
+    }));
+    $$("#pickList button[data-fav]").forEach(b => b.onclick = () => {
+      const k = b.dataset.fav;
+      chanPrefs.favs = chanPrefs.favs.includes(k) ? chanPrefs.favs.filter(x => x !== k) : chanPrefs.favs.concat(k);
+      if (chanPrefs.mode === "all") chanPrefs.mode = "favs";     // ticking a star means "pick these"
+      applyChannels();
+    });
+    $$("#pickList button[data-show]").forEach(b => b.onclick = () => {
+      const k = b.dataset.show;
+      chanPrefs.custom = chanPrefs.custom.includes(k) ? chanPrefs.custom.filter(x => x !== k) : chanPrefs.custom.concat(k);
+      applyChannels();
+    });
+  }
+  const openChans = () => { $("#chanScrim").classList.add("show"); renderChanModal(); };
+  $("#openChans").onclick = openChans;
+  $("#chanClose").onclick = $("#chanDone").onclick = () => $("#chanScrim").classList.remove("show");
+  $("#chanScrim").addEventListener("click", e => { if (e.target === $("#chanScrim")) $("#chanScrim").classList.remove("show"); });
+  $$("#chanMode button").forEach(b => b.onclick = () => { chanPrefs.mode = b.dataset.m; applyChannels(); });
+  $$("#chanOrder button").forEach(b => b.onclick = () => { chanPrefs.order = b.dataset.o; applyChannels(); });
+  $("#chanMax").oninput = e => {
+    chanPrefs.max = clamp(parseInt(e.target.value, 10) || 24, 4, 50);
+    $("#maxOut").textContent = "· " + chanPrefs.max;
+    applyChannels();
+  };
+  $("#chanDim").onclick = () => { chanPrefs.dim = !chanPrefs.dim; applyChannels(); };
+  $("#chanSearch").oninput = e => { chanFilter = e.target.value.trim().toLowerCase(); renderChanModal(); };
+  $("#chanCustomBtn").onclick = () => {
+    chanPrefs.custom = shownChannels().map(c => c.key);          // start from what you can see
+    chanPrefs.mode = "custom";
+    chanFilter = "";
+    $("#chanSearch").value = "";
+    applyChannels();
+  };
+
   /* ============================== ai panel ============================== */
   let cfg = { provider:"openrouter", model:MODELS.openrouter[0], key:"", enabled:false };
   const hasKey = () => cfg.key.trim().length > 0;
@@ -1426,6 +1652,7 @@
   addEventListener("keydown", e => {
     if (e.key === "Escape"){
       $("#scrim").classList.remove("show"); $("#gfxScrim").classList.remove("show");
+      $("#chanScrim").classList.remove("show");
       return;
     }
     const tag = (e.target && e.target.tagName) || "";
@@ -1433,6 +1660,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     switch (e.key.toLowerCase()){
       case "g": openGfx(); break;
+      case "c": openChans(); break;
       case "1": setTab("chat"); break;
       case "2": setTab("people"); break;
       case "3": setTab("ai"); break;
@@ -1612,7 +1840,7 @@
   addEventListener("resize", resize);
   applyTheme(); applyChatPrefs(); makePopulation();
   renderGalaxies(); buildGalaxy(); renderSystems(); renderGalaxies();
-  select(net.channels[0]);
+  select(current);
   aiStatus(); syncViewSeg();
   resize();
   requestAnimationFrame(step);

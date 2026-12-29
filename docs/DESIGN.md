@@ -52,6 +52,34 @@ One canvas, one `paint()`, one `advance(dt, doPaint)`.
   `quality` setting drops the glow, halves the ring segments and the dust, and thins the disc
   population.
 
+## The catalogue, and what is on screen
+
+`allChannels(net)` is the server as the client knows it: the authored channels you are in, plus
+channels generated deterministically from their names (`makeRoster`, seeded by `hash(key)`), so a
+room keeps the same people and the same size on every load without storing anything.
+
+`shownChannels()` is the subset on screen — filtered by mode (joined / joined + favourites / all /
+custom), sorted (busiest, name, joined first), and cut to the maximum-stars setting. Changing it
+rebuilds the galaxy; nothing else in the app needs to know.
+
+Only **joined** rooms run the simulation, so unjoined stars are frozen scenery sized to their real
+activity. A map that invented traffic in rooms you are not in would be lying.
+
+## Cost control
+
+Everything above is cheap at eight stars and needs ceilings at fifty:
+
+- the disc radius scales with the star count, so fifty systems do not pile into one pixel
+- above 24 stars, each star keeps at most four planets (unjoined, two), chosen by activity — your
+  own planet is never dropped
+- ring segments drop from 54 to 22
+- above 24 stars only the busiest 14 systems, plus whatever is focused or hovered, draw their
+  orbits at all (`s.ringworthy`)
+- stars and planets beyond 460px outside the viewport are culled before they are drawn
+- one projection per star per frame is cached in `sproj` and reused for rings, bodies and culling
+- no `shadowBlur` in the hot path; glow is radial gradients with `lighter`; a planet under ~2.6px
+  is a flat circle rather than a gradient
+
 ## The loop, and the hidden-tab bug
 
 `requestAnimationFrame` does not run in a backgrounded tab. The first version put the whole
