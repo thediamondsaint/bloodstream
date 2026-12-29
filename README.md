@@ -47,10 +47,10 @@ Rust becomes the fallback for a single component at worst, not the default.
 | Path | What it is |
 |---|---|
 | [`HANDOFF.md`](HANDOFF.md) | **Start here to continue the work** — state, architecture, open roadmap, gotchas. |
-| [`index.html`](index.html) | **OrbChat** — the galaxy build. Self-contained, no dependencies. |
+| [`index.html`](index.html) | **Bloodstream** — the galaxy build. Single-file app shell plus the drop SVG; no build dependencies. |
 | [`solar-v2.html`](solar-v2.html) | The solar-system build (sun = network, worlds = channels, moons = people). |
 | [`orbit-v1.html`](orbit-v1.html) | The first flat-orbit version (one core = one channel). |
-| [`assets/`](assets/) | Four concept renders + the screenshot of the real Blood window above. |
+| [`assets/`](assets/) | Four concept renders, the native-window screenshot, and the Bloodstream drop icon. |
 | [`blood-probe/`](blood-probe/) | The Blood project that proves the native UI path on Windows. |
 | [`docs/DESIGN.md`](docs/DESIGN.md) | The model, the render loop, the hidden-tab fix, and the known limits. |
 | [`AUDIT.md`](AUDIT.md) | Three independent reviews of this build, and the triage. |
@@ -106,6 +106,16 @@ rest of the galaxy is frozen, which is what makes *size = activity* mean somethi
 `g` graphics · `c` channels · `o` orbits · `1` `2` `3` the side tabs · `space` pause ·
 `f` focus · `r` back to the galaxy. Shortcuts never fire while you are typing or a button has
 focus.
+
+### Bloodstream launchpad and mobile preview
+
+The app is branded **Bloodstream — Written in Blood**, with a red drop icon. On startup the **Launchpad** asks for a configured sample server and a nickname. There is no proprietary Bloodstream login: server identities are per-network. In this preview, connecting only enters the simulation; it sends no IRC commands and does not collect server passwords.
+
+The portrait UI is a separate layout with four bottom destinations: **Map**, **Channels**, **Chat**, and **More** for graphics, channel, AI, and profile settings. It keeps the transcript and composer primary, gives the galaxy its own full-screen view, and uses touch-sized controls and mobile safe-area padding. The Launchpad can be reopened from **More** or **Connect** at the top.
+
+The Launchpad remembers per-server nicknames, the selected sample server, and demo attention choice on this device. Attention choices filter simulated chatter: all joined rooms, only the selected room, or quiet. **Catch up** opens the labeled sample recap; **Share** makes a deep link to the selected network/channel. These are prototype behaviors, not live IRC notifications, real catch-up, or a connected invite service.
+
+Run the UI contract checks with `node --test tests/ui-contract.test.mjs`.
 
 ### Sidebars
 
@@ -225,8 +235,7 @@ Still to get:
 - **A TLS decision** — accept Blood's unaudited `tls.io`, or budget for a Rust/OpenSSL sidecar
 - **A WebSocket↔IRC bridge** (or an account on a public one) if the web build is the target
 - **A domain** if the web build is how people arrive
-- **An icon and a name** — "Bloodstream" is a placeholder; it works because IRC is a stream
-  and Blood is the theme, but it's yours to change
+- **A delivery decision** across browser, desktop, and mobile. Product direction is now set: **Bloodstream — Written in Blood**, with a red blood-drop icon (`assets/bloodstream-drop.svg`).
 
 Rough shape of the work: protocol layer first (it is testable without a window), then the
 orbit renderer, then the AI panel, then distribution. The order matters — the protocol is the

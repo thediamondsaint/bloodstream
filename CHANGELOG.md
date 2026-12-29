@@ -4,6 +4,17 @@ The build stamp lives in `index.html` as `const BUILD = "…"` and is shown in t
 header. `tools/ship.ps1` refuses to push unless the current build stamp appears in this file,
 which is what keeps the documentation from drifting behind the code.
 
+## 2026.12.28.7 — Bloodstream identity, launchpad, and mobile shell
+
+- **Brand is final: Bloodstream — Written in Blood.** Replaced the OrbChat header/title with the Bloodstream wordmark and added the red drop icon at `assets/bloodstream-drop.svg`.
+- **The Launchpad opens before the app** and asks for a configured server and nickname. It offers the two sample networks already in the prototype, searchable by name, address, or channel; it does not claim to connect.
+- **Honest identity handling.** No Bloodstream account or password is requested. The opt-in device profile stores only per-network nicknames, the selected network, and the demo activity-attention choice. Existing `orbchat.*` UI preferences migrate to `bloodstream.*` keys.
+- **Attention controls** can show demo activity across joined rooms, keep it in the selected room, or silence demo chatter. These are local preview behaviors, not live IRC notifications.
+- **Catch up** opens the selected room's labeled sample recap; **Open the channel transcript** returns to the source view. **Share** creates a network/channel invite link and uses the native share sheet or clipboard; the link returns to the Launchpad and opens that room in the demo.
+- **A real mobile layout**, not a compressed desktop: dedicated Map / Channels / Chat / More bottom navigation, touch-sized controls, safe-area-aware composer/navigation, settings access, and a portrait Launchpad.
+- No IRC transport, server authentication, real push notifications, or cloud profile sync was added. The UI continues to say `demo · no IRC connection`.
+- Added a dependency-free contract suite: `node --test tests/ui-contract.test.mjs`.
+
 ## 2026.12.28.6 — channel controls
 
 - **The galaxy is now a catalogue, not a fixed set.** 58 channels per server: the 8 you are in,

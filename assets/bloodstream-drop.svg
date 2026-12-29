@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Bloodstream blood-drop icon</title>
+  <defs>
+    <linearGradient id="blood" x1="15" y1="8" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff7381"/>
+      <stop offset=".44" stop-color="#e0203a"/>
+      <stop offset="1" stop-color="#831126"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#blood)" d="M32 4C27.6 13.9 12 28.7 12 41a20 20 0 1 0 40 0C52 28.7 36.4 13.9 32 4Z"/>
+  <path fill="none" stroke="#ffd5d8" stroke-linecap="round" stroke-width="2.2" opacity=".72" d="M22 37c.4-5 4-10.1 7.1-13.8"/>
+</svg>

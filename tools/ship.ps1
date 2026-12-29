@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Ship OrbChat: gate on documentation, commit, push, then prove the live site serves this build.
+    Ship Bloodstream: gate on documentation, commit, push, then prove the live site serves this build.
 
 .DESCRIPTION
     The whole point is that "I pushed it" and "it is live" are different claims, and the
@@ -111,7 +111,7 @@ while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 8
     try {
         $body = (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 20).Content
-        if ($body -and $body.Contains($build) -and $body.Contains("OrbChat")) { $live = $true; break }
+        if ($body -and $body.Contains($build) -and $body.Contains("Bloodstream")) { $live = $true; break }
     } catch { }
 }
 Step $live "live page serves $build at $url"

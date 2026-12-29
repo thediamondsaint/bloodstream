@@ -95,8 +95,13 @@ the world keeps time either way.
 
 ## Preferences
 
-`localStorage` only, two keys: `orbchat.gfx` and `orbchat.chat`. Nothing sensitive is stored —
-the AI key deliberately lives in memory for the session and is never written down.
+`localStorage` only: `bloodstream.gfx`, `bloodstream.chat`, `bloodstream.channels`, and the optional `bloodstream.profile`. Existing `orbchat.*` visual preferences are read as a migration fallback; new saves use the Bloodstream keys. The profile contains per-network nicknames, the selected sample network, and attention mode only. The Launchpad asks for no server password and does not require a Bloodstream account. The AI key deliberately remains memory-only.
+
+## Launchpad and mobile shell
+
+The app opens on the **Bloodstream — Written in Blood** Launchpad: select one of the configured sample networks, choose a nickname, and set demo attention to all joined rooms, the current room, or quiet. It is a prototype entry screen; selecting **Enter the Bloodstream demo** changes local simulation state and never opens an IRC socket.
+
+At 760px and below, the client uses one mobile screen at a time: **Map**, **Channels**, **Chat**, and **More**. More exposes graphics, channel, AI, and identity settings. Selecting a channel from the list returns to Chat; the map has its own viewport, while the composer and bottom navigation respect mobile touch sizes and safe areas. Share links encode network/channel and reopen the Launchpad with that destination. Catch-up displays the authored demo recap, with a button back to the source transcript; neither behavior is live until the IRC layer exists.
 
 ## The Blood path
 

@@ -1,19 +1,15 @@
-# HANDOFF — OrbChat
+# HANDOFF — Bloodstream
 
 Everything a fresh session needs to pick this up without re-reading the whole history.
-Last updated for build **2026.12.28.6**.
+Last updated for build **2026.12.28.7**.
 
 ---
 
 ## What this is
 
-**OrbChat** — a concept and prototype for a 3D IRC client where a **server is a galaxy**, each
-**channel is a star**, the **planets orbiting a star are the people in that channel**, and every
-body's **size is its activity**. A planet flares and throws an expanding ring ripple when its
-person speaks, and the same event appends the line to the transcript.
+**Bloodstream — Written in Blood** — Saint's branded 3D IRC client concept. The name is final; the icon is a small red blood drop in `assets/bloodstream-drop.svg`. A **server is a galaxy**, each **channel is a star**, the **planets orbiting a star are the people in that channel**, and every body's **size is its activity**. A speaker's planet flares and throws an expanding ring ripple while the same event appends the line to the transcript.
 
-It is a design reference for a client to be written in **[Blood](https://blood-lang.org)** (the
-language Saint installed on this machine). The prototype itself is one self-contained HTML file.
+It is a design reference for a client to be written in **[Blood](https://blood-lang.org)**. The interactive prototype is `index.html` plus its small external icon asset.
 
 | | |
 |---|---|
@@ -27,15 +23,24 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 
 ## Current state
 
-- Build **2026.12.28.6**, live and verified. The header shows the build stamp; that is deliberate.
+- Build **2026.12.28.7**. The header shows the build stamp; that is deliberate.
 - The app runs on a simulation — **there is no IRC transport yet**, and the UI says so out loud
   (`demo · no IRC connection`). Do not quietly remove that label; wire the transport first.
-- `index.html` is the whole app (~1,900 lines: HTML, CSS, one script block). `orbit-v1.html` and
-  `solar-v2.html` are earlier models kept for comparison. `blood-probe/` is a real Blood project
-  that builds and opens a native window on Windows.
-- Working and verified this session: galaxy rendering, 58-channel catalogue, 4–50 star selection,
+- `index.html` is the whole app shell (HTML, CSS, one script block) plus the small
+  `assets/bloodstream-drop.svg` brand asset. `orbit-v1.html` and `solar-v2.html` are earlier
+  models kept for comparison. `blood-probe/` is a real Blood project that builds and opens a
+  native window on Windows.
+- The Launchpad opens before the app and can be reopened from Connect or More. It selects a
+  configured sample network and a per-network nickname. It stores no server password. The local
+  profile contains nicknames, selected network, and demo attention mode only.
+- The portrait app has dedicated Map / Channels / Chat / More bottom navigation. Channel selection moves
+  from the channel list into chat; More opens graphics, channel, AI, and profile settings.
+- Catch up opens a labeled sample recap; Share creates a network/channel deep link back to the
+  demo. Attention mode filters demo chatter only — none of these imply live server features.
+- Previously working and verified: galaxy rendering, 58-channel catalogue, 4–50 star selection,
   joined/favourites/all/custom, dim unjoined, focus/follow camera, chat in three layouts, People
   and AI tabs, graphics options, keyboard shortcuts, planet/transcript reaction, persistent prefs.
+- New contract tests: `node --test tests/ui-contract.test.mjs`.
 
 ## Shipping — always do it this way
 
@@ -58,8 +63,9 @@ Saint wants **every change pushed and documented**, not left in local commits.
 - **Themes** — `THEMES` (6 palettes) + `applyTheme()` writing CSS vars.
 - **Data** — `NETWORKS` (TwitchNet/Libera), `CHANNELS` (the 8 authored rooms with real history),
   `HISTORY`, `AMBIENT`, `SUMMARIES`, `ACTIONS`, `MODELS`, `HUE`, `CH_HUE`.
-- **Prefs** — `DEFAULTS`/`gfx` (`orbchat.gfx`), `chatPrefs` (`orbchat.chat`),
-  `chanPrefs` (`orbchat.channels`), all through `savePrefs()`.
+- **Prefs** — `DEFAULTS`/`gfx` (`bloodstream.gfx`), `chatPrefs` (`bloodstream.chat`),
+  `chanPrefs` (`bloodstream.channels`), plus `bloodstream.profile`; legacy `orbchat.*` visual
+  preferences are read when the Bloodstream keys are absent. `savePrefs()` writes the new keys.
 - **State** — `hash`, `memberCurve`/`memberNorm`, `chanCurve`/`chanNorm`, `NICK_POOL`, `EXTRA`,
   `makeRoster`, `allChannels`, `shownChannels`, `buildGalaxy`, `placeStars`, `makePopulation`,
   `docs`.
@@ -77,6 +83,7 @@ Saint wants **every change pushed and documented**, not left in local commits.
 - **Camera views** — `resetCam`, `focusStar`, `syncViewSeg`.
 - **UI** — `renderGalaxies`, `renderSystems`, `renderPeople`, `applyChatPrefs`, `setTab`,
   `renderGfx`/`openGfx`, `renderChanModal`/`applyChannels`/`openChans`, `aiStatus`/`demoAnswer`,
+  `renderLaunchpadServers`/`showLaunchpad`, `setMobileScreen`, catch-up/share handlers,
   `pick`, `toggleLive`, and one global `keydown` handler.
 
 ## The rules that keep it honest
@@ -89,12 +96,12 @@ Saint wants **every change pushed and documented**, not left in local commits.
 3. **Only joined rooms make noise.** Unjoined stars are frozen scenery. Do not make them chat.
 4. **Looking at somebody is not them talking.** Selection sets a steady bracket; only `speak()`
    animates speech.
-5. **Channels are stars, people are planets.** Keep the vocabulary consistent — the user has
-   slipped into "planets" for channels before; confirm rather than rename.
+5. **Channels are stars, people are planets.** Keep the vocabulary consistent: galaxy = server,
+   star = channel, planet = person.
 
 ## Open work, in priority order
 
-Carried from `AUDIT.md`, which records each reviewer's exact words. None of these are started.
+Carried from `AUDIT.md`, which records each reviewer's exact words. The remaining audit items below are unstarted.
 
 1. **A real transport.** Everything else is ordering. Wire an IRC session (the Blood bot in
    `C:\Users\lord_\Documents\bloodbot` already does plaintext 6667 against TwistedNet), feed
@@ -127,6 +134,7 @@ Carried from `AUDIT.md`, which records each reviewer's exact words. None of thes
     textures and a real 3D scene there are the next spike; then the protocol layer in Blood
     (`blood-probe/` shows the package set that builds: `ui`, `ui.app`, and `ui.app` needs
     `allow_ffi: true` on its own `Dep`).
+12. **Choose delivery after feasibility:** browser/PWA versus desktop install versus both; no route is locked yet. Mobile browser layout is prototyped, not a native mobile package.
 
 ## Gotchas that will cost you an hour each
 
