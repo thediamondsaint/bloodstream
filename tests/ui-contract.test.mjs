@@ -23,6 +23,20 @@ test('startup launchpad offers server discovery, nickname sign-in, and an option
   assert.match(launchpad, /never saved/);
 });
 
+test('launchpad keeps Connect and its status note visible while the form scrolls', () => {
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] ?? '';
+  assert.match(launchpad, /<div class="launch-actions"[\s\S]*?id="launchConnect"[\s\S]*?id="launchFootnote"[\s\S]*?<\/div>/);
+  assert.match(styles, /\.launch-actions\s*\{[^}]*position:\s*sticky/);
+  assert.match(styles, /\.launch-form\s*\{[^}]*overflow-y:\s*auto/);
+});
+
+test('short windows constrain the launchpad grid instead of clipping its form', () => {
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] ?? '';
+  assert.match(styles, /\.launchpad\s*\{[^}]*height:\s*min\(790px,\s*calc\(100dvh\s*-\s*48px\)\)/);
+  assert.match(styles, /\.launchpad\s*\{[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\)/);
+  assert.match(styles, /\.launch-story\s*\{[^}]*min-height:\s*0/);
+});
+
 test('mobile navigation exposes map, channels, chat, and settings as distinct screens', () => {
   assert.match(html, /id="mobileNav"/);
   for (const screen of ['map', 'channels', 'chat', 'more']) {

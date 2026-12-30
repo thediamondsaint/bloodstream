@@ -1,7 +1,7 @@
 # HANDOFF — Bloodstream
 
 Everything a fresh session needs to pick this up without re-reading the whole history.
-Last updated for build **2026.12.29.1**.
+Last updated for build **2026.12.29.2**.
 
 ---
 
@@ -28,6 +28,7 @@ reviews and the triage) → `docs/DESIGN.md` (the model and the render loop) →
 - The Windows Tauri shell uses a native verified-TLS IRC transport. The normal browser/Pages route remains a labeled demo (`demo · no IRC connection`); do not claim raw IRC works in a browser without a WebSocket bridge.
 - `index.html` is the shared UI source; `assets/desktop-bridge.mjs` binds it to native commands; `assets/ai-services.mjs` contains provider, vault, usage, image-generation, and Imgur adapters; `assets/bloodstream-drop.svg` is the brand asset. `desktop/src-tauri/src/lib.rs` holds parser/validation logic and `main.rs` owns TLS sessions and event handling. `orbit-v1.html` and `solar-v2.html` are earlier models kept for comparison. `blood-probe/` is the historical Blood project.
 - The Launchpad opens before the app and can be reopened from Connect or More. Native onboarding accepts server address, nickname, optional unsaved server password, and first channel. The local identity profile stores nicknames, selected network, first channel, and opt-in auto-reconnect; it never stores the server password. Separate AI preferences store non-secret settings, and saved provider keys live only in the opt-in encrypted AI vault.
+- The Launchpad is height-bounded to the current window; its form scrolls independently and Connect/status remain sticky. Regression checks confirmed the button stays visible at 764×429, 390×720, and 1321×979. The NSIS installer completed a per-user maintenance install; the installed app displayed build `2026.12.29.2`, connected over verified TLS to TwistedNet, and received the server-confirmed `#dev` join. No message was sent during this recheck.
 - The portrait app has dedicated Map / Channels / Chat / More bottom navigation. Channel selection moves
   from the channel list into chat; More opens graphics, channel, AI, and profile settings.
 - Clicking a planet opens a glass detail card beside it with its person, channel topic, and top three

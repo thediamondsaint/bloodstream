@@ -118,6 +118,8 @@ The app is branded **Bloodstream — Written in Blood**, with a red drop icon. I
 
 The portrait UI is a separate layout with four bottom destinations: **Map**, **Channels**, **Chat**, and **More** for graphics, channel, AI, and profile settings. It keeps the transcript and composer primary, gives the galaxy its own full-screen view, and uses touch-sized controls and mobile safe-area padding. The Launchpad can be reopened from **More** or **Connect** at the top.
 
+The Launchpad is constrained to the current window height. Its Connect action stays pinned inside the scrollable form, so onboarding remains usable in short desktop windows as well as phone-sized viewports.
+
 Tap a planet on **Map** to open a stage-anchored detail card with the person's channel topic and the top three users by activity. Selecting a person from the People tab opens the same card and returns to Map. In the native app, explicit AI summary/ask actions can use the selected live room's bounded transcript when a provider is configured; otherwise the sample recap is labeled. Local inference was verified with an empty live `#dev` transcript; transcript carry-through with actual live lines remains unverified. No hosted provider inference was made.
 
 The device profile remembers per-server nicknames, selected network, first channel, and an explicit auto-reconnect preference; server passwords are never saved. Automatic reconnect uses capped backoff and rejoins known channels, but is disabled when a password would need to be replayed. `/join`, `/part`, and `/msg` are user-triggered IRC commands. AI does not auto-send messages. Browser demo attention choices, catch-up, and share links remain local prototype behavior, not live IRC notifications or a connected invite service.

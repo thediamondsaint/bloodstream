@@ -348,8 +348,8 @@
   .profile-btn{border-color:#33202a;color:var(--accent-soft);background:rgba(224,32,58,.08)}
   .launchpad-layer{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:rgba(3,2,6,.88);backdrop-filter:blur(10px)}
   .launchpad-layer[hidden]{display:none}
-  .launchpad{width:min(1000px,100%);max-height:min(790px,calc(100dvh - 48px));display:grid;grid-template-columns:.86fr 1.14fr;overflow:hidden;background:#0e0b11;border:1px solid #352630;border-radius:18px;box-shadow:0 34px 110px #000b}
-  .launch-story{padding:34px 32px;display:flex;flex-direction:column;justify-content:space-between;min-height:560px;background:#0b090d;border-right:1px solid var(--line)}
+  .launchpad{width:min(1000px,100%);height:min(790px,calc(100dvh - 48px));max-height:min(790px,calc(100dvh - 48px));display:grid;grid-template-columns:.86fr 1.14fr;grid-template-rows:minmax(0,1fr);overflow:hidden;background:#0e0b11;border:1px solid #352630;border-radius:18px;box-shadow:0 34px 110px #000b}
+  .launch-story{padding:34px 32px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;background:#0b090d;border-right:1px solid var(--line)}
   .launch-brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:18px;letter-spacing:-.02em}
   .launch-brand img{width:26px;height:34px}
   .launch-brand small{display:block;color:var(--dim);font-size:10px;font-weight:550;letter-spacing:.12em;text-transform:uppercase}
@@ -383,6 +383,7 @@
   .launch-submit{width:100%;min-height:48px;border-radius:10px;background:var(--accent);color:white;font-weight:700;font-size:13px}
   .launch-submit:hover{background:var(--accent-soft);color:#23080e}
   .launch-footnote{margin-top:10px;color:#766d7a;font-size:10.5px;line-height:1.55}
+  .launch-actions{position:sticky;bottom:-30px;z-index:2;margin:12px -34px -30px;padding:12px 34px 18px;background:linear-gradient(180deg,rgba(14,11,17,.94),#0e0b11 18%);}
   .invite-note{margin:10px 0;padding:9px 11px;border:1px solid #4a2630;border-radius:9px;color:#e7bac1;background:rgba(224,32,58,.07);font-size:11.5px}
   .mobile-nav{display:none}
   #mobileMore{display:none;overflow:auto;min-height:0;padding:20px 16px;background:#0d0b10}
@@ -459,6 +460,7 @@
     .server-list{max-height:170px}
     .server-card{min-height:60px}
     .launch-row{margin:9px 0}
+    .launch-actions{bottom:calc(-1 * max(18px,env(safe-area-inset-bottom)));margin:12px -18px calc(-1 * max(18px,env(safe-area-inset-bottom)));padding:12px 18px max(18px,env(safe-area-inset-bottom));}
   }
   @media (max-width:360px){
     .netstate{display:none}
@@ -791,8 +793,10 @@
         </select>
       </div>
       <label class="launch-row"><input id="rememberProfile" type="checkbox" checked> Remember this nickname and server on this device</label>
-      <button class="launch-submit" id="launchConnect" type="button">Enter the Bloodstream demo</button>
-      <p class="launch-footnote" id="launchFootnote">Browser mode is a local simulation. On Windows, Bloodstream uses verified TLS to connect directly to the selected IRC network. Any server password is sent only for that connection and is not saved.</p>
+      <div class="launch-actions">
+        <button class="launch-submit" id="launchConnect" type="button">Enter the Bloodstream demo</button>
+        <p class="launch-footnote" id="launchFootnote">Browser mode is a local simulation. On Windows, Bloodstream uses verified TLS to connect directly to the selected IRC network. Any server password is sent only for that connection and is not saved.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -932,7 +936,7 @@ import { DesktopIrcBridge, clearEmptyTranscript, parsePrivateMessageCommand, rec
   const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
   // Bump this on every ship. tools/ship.ps1 pushes, waits for Pages, then greps the live
   // page for this exact string, so a deploy is never assumed — it is verified.
-  const BUILD = "2026.12.29.1";
+  const BUILD = "2026.12.29.2";
 
   /* ============================== themes ============================== */
   const THEMES = {

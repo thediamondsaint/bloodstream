@@ -16,6 +16,7 @@ IRC transport added later. Their original triage remains at the end as historica
 
 ## Current implementation status — 2026-12-29
 
+- Build `2026.12.29.2` fixes a native Launchpad clipping issue: the story column's 560px minimum could force the dialog beyond a short window, leaving Connect outside the visible app. The dialog now has a bounded grid, the story column may shrink, and Connect/status stay sticky within the scrollable form. Browser viewport checks confirmed visible Connect and no horizontal overflow at 764×429, 390×720, and 1321×979. The new NSIS installer completed a per-user maintenance install; the installed app displayed build `2026.12.29.2`, connected with verified TLS to TwistedNet, and received the server-confirmed `#dev` join. This is a targeted responsive check, not a full accessibility review.
 - The Windows app now runs in a Tauri 2 shell with a Rust/Tokio transport using verified TLS.
 - Verified live on TwistedNet: registration, TLS connection, and server-confirmed joins of
   `#twisted` and `#dev`; one clearly labeled test PRIVMSG in `#dev` appeared as the app's own

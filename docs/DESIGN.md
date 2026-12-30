@@ -124,6 +124,8 @@ Direct browser BYOK avoids a key-owning Bloodstream proxy, but the key is availa
 
 The app opens on the **Bloodstream — Written in Blood** Launchpad. In the Windows desktop build it accepts a server address, nickname, optional unsaved server password, and optional first channel, then connects via native verified TLS. In a normal browser, the same page remains a demo and never opens an IRC socket.
 
+The launchpad uses a viewport-bounded grid: the story column cannot impose a minimum height larger than a short window, the fields scroll within the form, and a sticky action area keeps Connect visible. This is checked at short desktop, mobile, and full desktop viewports.
+
 At 760px and below, the client uses one mobile screen at a time: **Map**, **Channels**, **Chat**, and **More**. More exposes graphics, channel, AI, and identity settings. Selecting a channel from the list returns to Chat; the map has its own viewport, while the composer and bottom navigation respect mobile touch sizes and safe areas. Share links encode network/channel and reopen the Launchpad with that destination. Catch-up still displays an authored demo recap rather than fetching server history; the mobile web shell has no live IRC bridge.
 
 ## Interface materials and controls

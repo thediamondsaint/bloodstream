@@ -14,6 +14,13 @@ which is what keeps the documentation from drifting behind the code.
 - **Verified:** live TLS registration and server-confirmed joins to TwistedNet `#twisted` and `#dev`; one clearly labeled `#dev` test PRIVMSG appeared as the app's own server echo. The installed app also completed a local Qwen3.5-0.8B (`qwen0.8b`) connection check and returned an explicit AI answer in the `#dev` assistant panel, with no provider key or hosted inference. `node --test tests/*.test.mjs` (48 passed); `cargo fmt --check`, 11 Rust tests, and Clippy with warnings denied. The NSIS installer was built, installed per-user, and launched with build stamp `2026.12.29.1`; its SHA-256 is recorded alongside the artifact.
 - **Still pending:** real network-drop automatic reconnect, hosted provider authentication/inference, live-transcript context testing with actual channel lines, broader network compatibility, and installer signing. An explicitly labeled unsigned preview is published at [preview-2026.12.29.1](https://github.com/thediamondsaint/bloodstream/releases/tag/preview-2026.12.29.1). The IRC implementation is a useful core subset, not complete IRCv3/SASL support.
 
+## 2026.12.29.2 — responsive Windows launchpad
+
+- **Fixed the Connect action being below the usable window.** The Launchpad now uses a viewport-bounded grid instead of allowing the story panel's fixed minimum height to expand beyond short windows. The form scrolls independently and its action/status area stays sticky and clickable.
+- **Verified at multiple sizes:** 764×429 short desktop, 390×720 mobile, and 1321×979 desktop; Connect stayed fully within the viewport and horizontal overflow was absent. Captured the installed native app with Connect visible.
+- **Installed and exercised the new build:** the NSIS installer completed its per-user maintenance install, the running app displayed build `2026.12.29.2`, and TLS connected to TwistedNet and server-confirmed a join of `#dev`. No message was sent.
+- **Added regression contracts** for the sticky action area and bounded layout.
+
 ## 2026.12.28.11 — public AI key safety warning
 
 - **Made the BYOK risk explicit in the settings dialog:** a browser key is available to page scripts while unlocked; OpenAI advises against exposing API keys to client-side code. The UI now recommends only a restricted, low-spend key for this trusted HTTPS prototype.
